@@ -1,0 +1,495 @@
+package org.firstinspires.ftc.teamcode;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.RobotLog;
+import com.qualcomm.robotcore.util.Range;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Mecanum drive with an intake on Expansion Hub motor port 3 and a gate on servo port 1. */
+@TeleOp(name = "Mecanum TeleOp", group = "Drive")
+public class MecanumDriveTeleOp extends OpMode {
+    // goBILDA 2000-0025-0003, positional mode: 500-2500 us spans 300 degrees.
+    // Physical open/closed positions confirmed by the driver.
+    private static final double GATE_CLOSED_POSITION = MecanumShootingSequence.GATE_CLOSED;
+    private static final double GATE_OPEN_POSITION = MecanumShootingSequence.GATE_OPEN;
+    // Heading hold. The mixer's turn is clockwise-positive; this gain assumes the Pinpoint heading
+    // is CCW-positive (turn the robot LEFT by hand -> heading goes UP; check it in "Wheel Test").
+    // If on this robot the heading goes DOWN, change this to -0.025 (the older MecanumTeleOp used a
+    // negative gain), otherwise the hold pushes the robot further off course instead of back.
+    private static final double HEADING_GAIN = 0.025;
+    // After the driver releases the turn stick, wait before locking the heading, so the lock is
+    // where the robot actually stopped and not mid-rotation (that caused a "snap back" after turns).
+    private static final double HEADING_SETTLE_SECONDS = 0.20;
+    // If the robot is more than this far off the locked heading (hit by another robot, or the gain
+    // sign is wrong), stop correcting until the sticks are released, instead of fighting the driver
+    // with a constant 20% turn that slows forward/backward driving and makes it curve.
+    private static final double HEADING_GIVE_UP_DEGREES = 20;
+    private double lastTurnInput = -1;
+    private boolean headingGaveUp;
+    private double lastLoop;
+    private ServoImplEx gate;
+    private boolean gateOpen;
+    private DcMotor leftFront, leftBack, rightBack, rightFront;
+    private final ElapsedTime clock = new ElapsedTime();
+    private double nextLog;
+    private GoBildaPinpointDriver pinpoint;
+    private boolean headingReady, holdingHeading;
+    private double heading, heldHeading;
+    private final IntakePowerClicks intakeClicks = new IntakePowerClicks();
+    // Reuse the intake's single/double-click timing; scale each step from 5 to 25 ticks/s.
+    private final IntakePowerClicks shooterTargetClicks = new IntakePowerClicks();
+    private DcMotor intake;
+    private int intakePercent = 100;
+    private boolean previousR1;
+    private double reverseUntil = -1;
+    private DcMotorEx shooterLeft, shooterRight;
+    private MecanumShooterControl shooter;
+    private double lastShooterUpdate;
+    private double previousShooterTarget = Double.NaN;
+    private final MecanumShootingSequence shootingSequence = new MecanumShootingSequence();
+    private boolean previousAutoSpin;
+    private final Map<LynxModule, LynxModule.BulkCachingMode> originalCacheModes = new LinkedHashMap<>();
+
+    // ---- Shooting from anywhere: Pinpoint distance to the goal -> speed from ShotTable ----
+    // Simulator: a 6000 rpm goBILDA motor at full power reaches about 219 ticks/s per battery volt
+    // (2737 at 12.5 V). Keep 150 ticks/s in reserve so the speed loop can still recover after a shot.
+    private static final double FULL_POWER_TICKS_PER_VOLT = 2737 / 12.5;
+    private static final double SPEED_RESERVE = 150;
+    private SharedPreferences prefs;
+    private ShotTable shotTable;
+    private boolean distanceMode = true, goalKnown, poseReady;
+    private double goalX, goalY, poseX, poseY;
+    private double trim, shotTarget = 1600;
+    private VoltageSensor batterySensor;
+    private double batteryVolts = 12.5, nextBatteryRead;
+    private boolean previousDpadUp, previousDpadLeft, previousOptions;
+    private double dpadRightSince = Double.NaN, dpadDownSince = Double.NaN;
+    private String shotMessage = "";
+
+    @Override
+    public void init() {
+        MecanumShooterSettings.targetTicksPerSecond = 1600;
+        previousShooterTarget = Double.NaN;
+        leftFront = hardwareMap.tryGet(DcMotor.class, "lfd");
+        leftBack = hardwareMap.tryGet(DcMotor.class, "lba");
+        rightBack = hardwareMap.tryGet(DcMotor.class, "rbd");
+        rightFront = hardwareMap.tryGet(DcMotor.class, "Rfd");
+        // Use the previous configuration only as a complete set of wheel names.
+        if (leftFront == null || leftBack == null || rightBack == null || rightFront == null) {
+            leftFront = hardwareMap.get(DcMotor.class, "leftFront");
+            leftBack = hardwareMap.get(DcMotor.class, "leftBack");
+            rightBack = hardwareMap.get(DcMotor.class, "rightBack");
+            rightFront = hardwareMap.get(DcMotor.class, "rightFront");
+        }
+
+        // Directions confirmed on the robot in the earlier MecanumTeleOp.java: left side REVERSE,
+        // right side FORWARD. rightBack was REVERSE here by mistake: forward then drove
+        // diagonally and yawed right (that was the "rightward yaw" the old 95% trim hid).
+        // Check with the "Wheel Test" OpMode: every wheel must roll FORWARD.
+        leftFront.setDirection(DcMotor.Direction.REVERSE);
+        leftBack.setDirection(DcMotor.Direction.REVERSE);
+        rightBack.setDirection(DcMotor.Direction.FORWARD);
+        rightFront.setDirection(DcMotor.Direction.FORWARD);
+        for (DcMotor motor : new DcMotor[]{leftFront, leftBack, rightBack, rightFront}) {
+            motor.setPower(0);
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
+        pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
+        PinpointSdkCompatibility.initialize(pinpoint);
+        intake = hardwareMap.tryGet(DcMotor.class, "intake");
+        if (intake != null && (intake.getPortNumber() != 3
+                || intake.getController() == leftFront.getController())) {
+            RobotLog.ww("MecanumIntake", "Intake must be on Expansion Hub motor port 3.");
+            intake = null;
+        }
+        if (intake != null) {
+            intake.setPower(0);
+            intake.setDirection(DcMotor.Direction.FORWARD);
+            intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        }
+        for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
+            if (!hub.isOpen()) continue;
+            originalCacheModes.put(hub, hub.getBulkCachingMode());
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
+        shooterLeft = hardwareMap.tryGet(DcMotorEx.class, "shooterLeft");
+        shooterRight = hardwareMap.tryGet(DcMotorEx.class, "shooterRight");
+        for (DcMotorEx motor : new DcMotorEx[]{shooterLeft, shooterRight}) {
+            if (motor == null) continue;
+            motor.setPower(0);
+            motor.setDirection(DcMotor.Direction.REVERSE);
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        }
+        SharedPreferences settings = hardwareMap.appContext.getSharedPreferences("ShooterPidfTune", Context.MODE_PRIVATE);
+        MecanumShooterSettings.load(settings);
+        shooter = new MecanumShooterControl(MecanumShooterControl.Feedforward.load(settings, 1),
+                MecanumShooterControl.Feedforward.load(settings, 2));
+        prefs = settings;
+        shotTable = ShotTable.parse(settings.getString("shotTable", ""));
+        if (shotTable.size() == 0) shotTable = ShotTable.defaults();
+        goalKnown = settings.contains("goalX") && settings.contains("goalY");
+        goalX = settings.getFloat("goalX", 0);
+        goalY = settings.getFloat("goalY", 0);
+        distanceMode = true;
+        trim = 0;
+        shotMessage = "";
+        batterySensor = null;
+        for (VoltageSensor sensor : hardwareMap.voltageSensor) {
+            double volts = sensor.getVoltage();
+            if (volts > 6) { batterySensor = sensor; batteryVolts = volts; break; }
+        }
+        gate = hardwareMap.tryGet(ServoImplEx.class, "gate");
+        if (gate != null && gate.getPortNumber() != 1) {
+            RobotLog.ww("MecanumGate", "Configure gate on Expansion Hub servo port 1.");
+            gate = null;
+        }
+        if (gate != null) {
+            gate.setDirection(Servo.Direction.FORWARD);
+            gate.scaleRange(0, 1);
+            gate.setPwmRange(new PwmControl.PwmRange(500, 2500));
+            gate.setPosition(GATE_CLOSED_POSITION);
+        }
+        gateOpen = false;
+        intakePercent = 100;
+        telemetry.addLine("Drive limit 100%. Intake: L2 feed, R1 reverse, A +5%, double A -5%.");
+        telemetry.addLine("Gate: hold Circle / B to open 90 deg; release to close.");
+        telemetry.addLine("Shooter: release R2, then hold R2 to spin; L2 feeds after READY.");
+        telemetry.addLine("L1: automatic spin-up (speed from distance) -> open gate/feed 2 seconds -> stop. Y cancels.");
+        telemetry.addLine("D-pad: UP distance/manual speed, LEFT save shot, hold RIGHT 1s = goal here, hold DOWN 2s = reset table.");
+    }
+
+    @Override
+    public void init_loop() {
+        clearEncoderCache();
+        readHeading();
+        telemetry.addData("Heading sensor", headingReady ? "READY" : "NOT READY - heading correction unavailable");
+        telemetry.addData("Intake", intake == null ? "Unavailable: check Expansion Hub / motor 3" : "Ready on Expansion Hub motor 3");
+        telemetry.addData("Gate", gate == null ? "Unavailable: configure gate on Expansion Hub servo 1" : "Ready; closed position 0.20");
+        telemetry.addData("Shooter", shooterAvailable() ? "Ready: release R2 before START"
+                : "Missing shooterLeft / shooterRight in configuration");
+        if (shooterAvailable()) telemetry.addData("Shooter encoders L / R", "%.0f / %.0f ticks/s",
+                shooterLeft.getVelocity(), shooterRight.getVelocity());
+        telemetry.addLine("Keep robot still. Drive 100%. Shooter starts at 1600 ticks/s; intake at 100%. A +5%, double A -5% intake.");
+        // The goal is stored in Pinpoint coordinates. They start at (0,0) where the Pinpoint was last
+        // reset: by "Shoot 4" Auto, or here with OPTIONS. Always reset on the SAME start spot.
+        boolean options = gamepad1.options;
+        if (options && !previousOptions && pinpoint != null) {
+            pinpoint.setPosition(new Pose2D(DistanceUnit.MM, 0, 0, AngleUnit.DEGREES, 0));
+            shotMessage = "Position reset to 0,0 (robot must be on the start spot)";
+        }
+        previousOptions = options;
+        telemetry.addData("Position", poseReady ? String.format(Locale.US, "X %.0f  Y %.0f mm", poseX, poseY) : "Pinpoint not READY");
+        telemetry.addData("Goal", goalKnown ? String.format(Locale.US, "X %.0f  Y %.0f mm  distance %.2f m", goalX, goalY,
+                Math.hypot(poseX - goalX, poseY - goalY) / 1000) : "NOT SET: in TeleOp touch the goal, hold D-pad RIGHT 1 s");
+        telemetry.addLine("Robot on the start spot and Auto not run? Press OPTIONS to reset the position to 0,0.");
+        if (!shotMessage.isEmpty()) telemetry.addData("Shot setup", shotMessage);
+    }
+
+    @Override
+    public void start() {
+        clock.reset();
+        nextLog = 0;
+        holdingHeading = false;
+        lastTurnInput = -1;
+        headingGaveUp = false;
+        lastLoop = 0;
+        intakeClicks.reset(gamepad1.a);
+        shooterTargetClicks.reset(gamepad1.x);
+        previousR1 = gamepad1.right_bumper;
+        reverseUntil = -1;
+        gateOpen = false;
+        lastShooterUpdate = 0;
+        shooter.disarm();
+        shootingSequence.reset(gamepad1.left_bumper);
+        previousAutoSpin = false;
+        previousDpadUp = gamepad1.dpad_up;
+        previousDpadLeft = gamepad1.dpad_left;
+        dpadRightSince = dpadDownSince = Double.NaN;
+        nextBatteryRead = 0;
+    }
+
+    @Override
+    public void loop() {
+        clearEncoderCache();
+        readHeading();
+        double now = clock.seconds();
+        double loopMs = (now - lastLoop) * 1000;
+        lastLoop = now;
+        int targetChange = shooterTargetClicks.update(gamepad1.x, now) * 5;
+        double distanceMm = poseReady && goalKnown ? Math.hypot(poseX - goalX, poseY - goalY) : Double.NaN;
+        boolean useDistance = distanceMode && !Double.isNaN(distanceMm) && shotTable.size() > 0;
+        if (targetChange != 0 && !shootingSequence.ownsOutputs()) {
+            // Distance mode: SQUARE / X trims the table speed (to find the right speed for a new point).
+            if (useDistance) trim = Range.clip(trim + targetChange, -500, 500);
+            else MecanumShooterSettings.targetTicksPerSecond = Range.clip(
+                    MecanumShooterSettings.targetTicksPerSecond + targetChange, 300, 2500);
+        }
+        if (batterySensor != null && now >= nextBatteryRead) {
+            double volts = batterySensor.getVoltage();
+            if (volts > 6) batteryVolts += (volts - batteryVolts) * .3;
+            nextBatteryRead = now + .25;
+        }
+        double maxReachable = Math.min(2500, FULL_POWER_TICKS_PER_VOLT * batteryVolts - SPEED_RESERVE);
+        double wanted = useDistance ? shotTable.lookup(distanceMm) + trim : MecanumShooterSettings.targetTicksPerSecond;
+        boolean tooFar = wanted > maxReachable;
+        // Hold the speed while L2 / L1 shoots, so every ball of a burst gets the same speed even if
+        // the robot gets bumped. Rounded to 10 ticks/s so Pinpoint noise does not move it every loop.
+        boolean shootingNow = gamepad1.left_trigger > .05 || shootingSequence.active();
+        if (!shootingNow) shotTarget = Math.round(Range.clip(wanted, 300, Math.max(300, maxReachable)) / 10) * 10.0;
+        if (!shootingSequence.ownsOutputs()) handleShotButtons(now, distanceMm);
+        intakePercent = (int) Range.clip(intakePercent + intakeClicks.update(gamepad1.a, now), 0, 100);
+        double forward = deadband(-gamepad1.left_stick_y);
+        double strafe = deadband(gamepad1.left_stick_x);
+        double turn = deadband(gamepad1.right_stick_x);
+        // Ignore small sideways stick deflection during intended straight travel.
+        if (forward != 0 && Math.abs(gamepad1.left_stick_x) < .12) strafe = 0;
+        double headingError = 0;
+        boolean driving = forward != 0 || strafe != 0;
+        if (!driving || turn != 0) headingGaveUp = false;
+        if (turn != 0) lastTurnInput = now;
+        boolean headingSettled = now - lastTurnInput >= HEADING_SETTLE_SECONDS;
+        if (driving && turn == 0 && headingReady && headingSettled && !headingGaveUp) {
+            if (!holdingHeading) {
+                heldHeading = heading;
+                holdingHeading = true;
+            }
+            headingError = AngleUnit.normalizeDegrees(heading - heldHeading);
+            if (Math.abs(headingError) > HEADING_GIVE_UP_DEGREES) {
+                headingGaveUp = true;
+                holdingHeading = false;
+                RobotLog.ww("MecanumDriveCheck", "Heading hold gave up: error %.1f deg. Pushed, or HEADING_GAIN sign wrong.", headingError);
+            } else {
+                double limit = Math.min(.20, Math.hypot(forward, strafe) * .5);
+                turn = Range.clip(headingError * HEADING_GAIN, -limit, limit);
+            }
+        } else {
+            holdingHeading = false;
+        }
+        double fl = forward + strafe + turn;
+        double bl = forward - strafe + turn;
+        double br = forward + strafe - turn;
+        double fr = forward - strafe - turn;
+        double max = Math.max(1, Math.max(Math.max(Math.abs(fl), Math.abs(bl)),
+                Math.max(Math.abs(br), Math.abs(fr))));
+        double speed = 1.0;
+        leftFront.setPower(fl / max * speed);
+        leftBack.setPower(bl / max * speed);
+        rightBack.setPower(br / max * speed);
+        rightFront.setPower(fr / max * speed);
+        if (!shootingSequence.ownsOutputs() && gamepad1.right_bumper && !previousR1 && now >= reverseUntil) reverseUntil = now + .30;
+        previousR1 = gamepad1.right_bumper;
+        double intakePower = 0;
+        double feedRequest = Math.max(0, (gamepad1.left_trigger - .05) / .95) * intakePercent / 100.0;
+        boolean reversing = now < reverseUntil;
+        double rawLeft = shooterAvailable() ? shooterLeft.getVelocity() : 0;
+        double rawRight = shooterAvailable() ? shooterRight.getVelocity() : 0;
+        boolean settingsValid = MecanumShooterSettings.valid();
+        boolean manualReleased = gamepad1.right_trigger < .05 && gamepad1.left_trigger < .05
+                && !gamepad1.b && !gamepad1.right_bumper;
+        MecanumShootingSequence.State previousState = shootingSequence.state();
+        shootingSequence.setTarget(shotTarget); // L1 uses the distance speed; locked once it starts
+        shootingSequence.update(gamepad1.left_bumper, gamepad1.y, manualReleased, now,
+                shooterAvailable() && gate != null && intake != null && settingsValid,
+                shooter.fault, rawLeft, rawRight);
+        boolean automatic = shootingSequence.ownsOutputs();
+        boolean autoSpin = shootingSequence.active();
+        if (automatic) reverseUntil = -1;
+        double target = automatic ? shootingSequence.target() : shotTarget;
+        double dt = Range.clip(now - lastShooterUpdate, .001, .1);
+        lastShooterUpdate = now;
+        // Battery compensation of the feedforward: same speed on a fresh and on a tired battery.
+        double voltageScale = Range.clip(MecanumShooterControl.NOMINAL_VOLTAGE / batteryVolts, .85, 1.2);
+        if (shooterAvailable() && settingsValid) {
+            // Small target moves (driving closer/farther) are followed smoothly; only a big jump
+            // restarts the loop (restart also resets the shot-feed state).
+            if (Double.isNaN(previousShooterTarget) || Math.abs(target - previousShooterTarget) > 150
+                    || (autoSpin && !previousAutoSpin)) shooter.restart(now, dt, target);
+            previousShooterTarget = target;
+            if (autoSpin && !previousAutoSpin) shooter.requestRun(0); // Arm a deliberate L1 press.
+            shooter.requestRun(automatic ? (autoSpin ? 1 : 0) : gamepad1.right_trigger);
+            shooter.update(now, dt, !automatic && feedRequest > 0, automatic ? 0 : feedRequest,
+                    !automatic && reversing, target, rawLeft, rawRight, voltageScale);
+            if (automatic && !shooter.fault.isEmpty()) shootingSequence.fail(shooter.fault);
+            if (automatic && !shootingSequence.active()) {
+                shooter.requestRun(0);
+                shooter.update(now, dt, false, 0, false, target, rawLeft, rawRight, voltageScale);
+            }
+            shooterLeft.setPower(shooter.p1);
+            shooterRight.setPower(shooter.p2);
+            intakePower = shooter.feedPower;
+        } else {
+            if (shooterLeft != null) shooterLeft.setPower(0);
+            if (shooterRight != null) shooterRight.setPower(0);
+            shooter.disarm();
+            intakePower = reversing ? -.50 : gamepad1.right_trigger > .15 ? 0 : feedRequest;
+        }
+        previousAutoSpin = shootingSequence.active();
+        if (automatic) intakePower = shootingSequence.feeding() ? intakePercent / 100.0 : 0;
+        gateOpen = gate != null && (automatic ? shootingSequence.feeding() : gamepad1.b);
+        if (gate != null) gate.setPosition(gateOpen ? GATE_OPEN_POSITION : GATE_CLOSED_POSITION);
+        if (intake != null) intake.setPower(intakePower);
+        if (previousState != shootingSequence.state()) RobotLog.ii("ShootingSequence", "%s: %s", shootingSequence.state(), shootingSequence.message());
+        telemetry.addData("L1 shooting sequence", "%s: %s", shootingSequence.state(), shootingSequence.message());
+        telemetry.addData("SHOOTER", !shooterAvailable() ? "Missing shooterLeft / shooterRight"
+                : !settingsValid ? "Invalid settings in MecanumShooterSettings"
+                : !shooter.fault.isEmpty() ? shooter.fault + "; release R2"
+                : shooter.ready ? "READY" : shooter.run ? "SPINNING UP" : "Release R2, then hold to spin");
+        telemetry.addData("Shooter target / left / right", "%.0f / %.0f / %.0f ticks/s", target, rawLeft, rawRight);
+        if (useDistance) {
+            telemetry.addData("Shot speed", "DISTANCE %.2f m -> %.0f ticks/s (trim %+.0f)%s", distanceMm / 1000, wanted, trim,
+                    distanceMm > shotTable.farthestMm() + 100 || distanceMm < shotTable.nearestMm() - 100 ? "  beyond saved points" : "");
+        } else {
+            telemetry.addData("Shot speed", !distanceMode ? "MANUAL (D-pad UP = speed from distance)"
+                    : !goalKnown ? "MANUAL: goal not set (touch the goal, hold D-pad RIGHT 1 s)"
+                    : "MANUAL: Pinpoint not READY");
+        }
+        if (tooFar) telemetry.addData("!! TOO FAR", "needs %.0f ticks/s, battery %.1f V gives max ~%.0f: move closer or fresh battery",
+                wanted, batteryVolts, maxReachable);
+        telemetry.addData("Battery", "%.1f V (feedforward x%.2f)", batteryVolts, voltageScale);
+        if (!shotMessage.isEmpty()) telemetry.addData("Shot setup", shotMessage);
+        telemetry.addData("Shot table", shotTable.describe());
+        telemetry.addLine("D-pad: UP distance/manual, LEFT save this shot, hold RIGHT 1s = goal here, hold DOWN 2s = reset table");
+        telemetry.addLine("Shooter: SQUARE / X +25 ticks/s; double press within 0.30s -25.");
+        telemetry.addData("Drive / strafe / turn", "%.2f / %.2f / %.2f", forward, strafe, turn);
+        telemetry.addData("Speed limit", "%.0f%%", speed * 100);
+        telemetry.addData("Heading correction", headingGaveUp
+                ? "PAUSED until sticks released (over 20 deg off: pushed, or HEADING_GAIN sign wrong)"
+                : holdingHeading ? "ON" : headingReady ? "READY" : "OFF - Pinpoint not READY");
+        telemetry.addData("Loop time", "%.0f ms (over 40 ms = drive feels laggy)", loopMs);
+        telemetry.addData("Heading error", "%.1f deg", headingError);
+        telemetry.addData("Wheel power LF / LB / RB / RF", "%.2f / %.2f / %.2f / %.2f",
+                fl / max * speed, bl / max * speed, br / max * speed, fr / max * speed);
+        telemetry.addData("Intake limit / output", "%d%% / %.0f%%", intakePercent, intakePower * 100);
+        telemetry.addData("Intake state", intake == null ? "Unavailable: check Expansion Hub / motor 3"
+                : automatic ? shootingSequence.feeding() ? "AUTO FEED 2s" : "AUTO STOP"
+                : shooterAvailable() && settingsValid ? shooter.intakeState
+                : reversing ? "R1 REVERSE 0.30s" : intakePower > 0 ? "L2 COLLECT" : "OFF");
+        telemetry.addData("Gate", gate == null ? "Unavailable: configure gate on Expansion Hub servo 1"
+                : gateOpen ? "OPEN" : "CLOSED");
+        telemetry.addLine("Intake only: A +5%, double A within 0.30s -5%. Drive remains 100%.");
+        if (clock.seconds() >= nextLog) {
+            RobotLog.ii("MecanumDriveCheck", "forward=%.2f strafe=%.2f turn=%.2f hold=%s heading=%.1f error=%.1f lf=%.2f lb=%.2f rb=%.2f rf=%.2f",
+                    forward, strafe, turn, holdingHeading, heading, headingError,
+                    fl / max * speed, bl / max * speed, br / max * speed, fr / max * speed);
+            RobotLog.ii("MecanumIntake", "limit=%d output=%.2f reverse=%s", intakePercent, intakePower, now < reverseUntil);
+            RobotLog.ii("MecanumShooter", "target=%.0f encL=%.0f encR=%.0f pL=%.3f pR=%.3f ready=%s feed=%.2f fault=%s",
+                    target, rawLeft, rawRight, shooter.p1, shooter.p2, shooter.ready, intakePower, shooter.fault);
+            nextLog = clock.seconds() + .25;
+        }
+    }
+
+    /**
+     * D-pad shot setup (gamepad1):
+     *  UP            switch speed from DISTANCE / MANUAL
+     *  LEFT          save "this distance = the speed just used" into the table (after SQUARE trims)
+     *  hold RIGHT 1s robot touching the goal: save the goal position
+     *  hold DOWN 2s  reset the table to the starting guess
+     */
+    private void handleShotButtons(double now, double distanceMm) {
+        boolean up = gamepad1.dpad_up, left = gamepad1.dpad_left;
+        if (up && !previousDpadUp) {
+            distanceMode = !distanceMode;
+            trim = 0;
+            shotMessage = distanceMode ? "Speed from DISTANCE" : "MANUAL speed (SQUARE / X)";
+        }
+        if (left && !previousDpadLeft) {
+            if (!distanceMode || Double.isNaN(distanceMm)) {
+                shotMessage = "Not saved: needs distance mode, goal set and Pinpoint READY";
+            } else {
+                shotTable.put(distanceMm, shotTarget);
+                trim = 0;
+                boolean ok = prefs.edit().putString("shotTable", shotTable.serialize()).commit();
+                shotMessage = String.format(Locale.US, "%s: %.2f m = %.0f ticks/s", ok ? "Saved" : "SAVE FAILED",
+                        distanceMm / 1000, shotTarget);
+                RobotLog.ii("ShotTable", "saved %.0f mm = %.0f; table %s", distanceMm, shotTarget, shotTable.serialize());
+            }
+        }
+        previousDpadUp = up;
+        previousDpadLeft = left;
+
+        if (!gamepad1.dpad_right) dpadRightSince = Double.NaN;
+        else if (Double.isNaN(dpadRightSince)) dpadRightSince = now;
+        else if (dpadRightSince >= 0 && now - dpadRightSince >= 1.0) {
+            dpadRightSince = -1; // once per hold
+            if (poseReady) {
+                goalX = poseX;
+                goalY = poseY;
+                goalKnown = true;
+                boolean ok = prefs.edit().putFloat("goalX", (float) goalX).putFloat("goalY", (float) goalY).commit();
+                shotMessage = ok ? String.format(Locale.US, "Goal saved at X %.0f Y %.0f mm", goalX, goalY) : "GOAL SAVE FAILED";
+            } else shotMessage = "Goal not saved: Pinpoint not READY";
+        }
+
+        if (!gamepad1.dpad_down) dpadDownSince = Double.NaN;
+        else if (Double.isNaN(dpadDownSince)) dpadDownSince = now;
+        else if (dpadDownSince >= 0 && now - dpadDownSince >= 2.0) {
+            dpadDownSince = -1;
+            shotTable = ShotTable.defaults();
+            trim = 0;
+            boolean ok = prefs.edit().putString("shotTable", shotTable.serialize()).commit();
+            shotMessage = ok ? "Table reset to the starting guess" : "RESET SAVE FAILED";
+        }
+    }
+
+    private boolean shooterAvailable() {
+        return shooterLeft != null && shooterRight != null;
+    }
+
+    private void clearEncoderCache() {
+        for (LynxModule hub : originalCacheModes.keySet()) hub.clearBulkCache();
+    }
+
+    private void readHeading() {
+        headingReady = poseReady = false;
+        if (pinpoint == null) return;
+        pinpoint.update();
+        heading = pinpoint.getHeading(AngleUnit.DEGREES);
+        boolean ready = pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY;
+        headingReady = ready && Double.isFinite(heading);
+        poseX = pinpoint.getPosX(DistanceUnit.MM);
+        poseY = pinpoint.getPosY(DistanceUnit.MM);
+        poseReady = ready && Double.isFinite(poseX) && Double.isFinite(poseY);
+    }
+
+    private static double deadband(double value) {
+        return Math.abs(value) <= 0.05 ? 0 : Math.copySign((Math.abs(value) - 0.05) / 0.95, value);
+    }
+
+    @Override
+    public void stop() {
+        shootingSequence.reset(false);
+        if (gate != null) gate.setPosition(GATE_CLOSED_POSITION);
+        if (intake != null) intake.setPower(0);
+        if (shooterLeft != null) shooterLeft.setPower(0);
+        if (shooterRight != null) shooterRight.setPower(0);
+        for (DcMotor motor : new DcMotor[]{leftFront, leftBack, rightBack, rightFront}) {
+            if (motor != null) motor.setPower(0);
+        }
+        for (Map.Entry<LynxModule, LynxModule.BulkCachingMode> entry : originalCacheModes.entrySet()) {
+            entry.getKey().setBulkCachingMode(entry.getValue());
+        }
+    }
+}
+
+
+

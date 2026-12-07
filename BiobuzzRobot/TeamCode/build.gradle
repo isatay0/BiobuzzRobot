@@ -1,0 +1,42 @@
+//
+// build.gradle in TeamCode
+//
+// Most of the build settings live in ../build.common.gradle (shared with the SDK) and the
+// libraries live in ../build.dependencies.gradle. You rarely need to touch this file.
+//
+
+// Sloth = upload ONLY your TeamCode changes in ~2 seconds over Wi-Fi (instead of a 30-60 s full install).
+// See docs/01_SETUP_ANDROID_STUDIO_AND_WIFI.md. If Gradle sync ever fails because of Sloth, you can
+// delete the "buildscript" block, the "sloth.load" plugin line and the Sloth dependency below;
+// everything else keeps working (you just lose the fast deploy).
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+        maven { url "https://repo.dairy.foundation/releases" }
+    }
+    dependencies {
+        classpath "dev.frozenmilk:Load:0.3.2"
+    }
+}
+
+apply plugin: 'com.android.application'
+apply plugin: 'dev.frozenmilk.sinister.sloth.load'
+
+// Include common definitions from above.
+apply from: '../build.common.gradle'
+apply from: '../build.dependencies.gradle'
+
+android {
+    namespace = 'org.firstinspires.ftc.teamcode'
+
+    packagingOptions {
+        jniLibs.useLegacyPackaging true
+    }
+}
+
+dependencies {
+    implementation project(':FtcRobotController')
+    // Sloth runtime (Pedro AutoTune already depends on this exact version).
+    implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
+}

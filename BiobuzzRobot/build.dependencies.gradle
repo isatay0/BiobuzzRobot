@@ -1,0 +1,33 @@
+// =====================================================================================
+//  LIBRARIES (dependencies) for TeamCode.
+//
+//  After you change anything in this file:  File -> Sync Project with Gradle Files,
+//  then do ONE full install (green Run button, "TeamCode"). Sloth cannot send library changes.
+// =====================================================================================
+repositories {
+    mavenCentral()
+    maven { url 'https://repo.dairy.foundation/releases/' }   // Sloth (fast deploy)
+    maven { url 'https://mymaven.bylazar.com/releases' }       // Panels (live tuning dashboard)
+    google() // Needed for androidx
+}
+
+dependencies {
+    // ---- The FTC SDK (robot controller app). Version 12.0 = 2026-27 BIOBUZZ season. ----
+    implementation 'org.firstinspires.ftc:Inspection:12.0.0'
+    implementation 'org.firstinspires.ftc:Blocks:12.0.0'
+    implementation 'org.firstinspires.ftc:RobotCore:12.0.0'
+    implementation 'org.firstinspires.ftc:RobotServer:12.0.0'
+    implementation 'org.firstinspires.ftc:OnBotJava:12.0.0'
+    implementation 'org.firstinspires.ftc:Hardware:12.0.0'
+    implementation 'org.firstinspires.ftc:FtcCommon:12.0.0'
+    implementation 'org.firstinspires.ftc:Vision:12.0.0'
+    implementation 'androidx.appcompat:appcompat:1.2.0'
+
+    // ---- Pedro Pathing 3: path following (Autonomous) + Pinpoint odometry. ----
+    implementation 'com.pedropathing:revhub:3.0.2'
+    // ---- Pedro AutoTune: web page on the robot (http://192.168.43.1:10158) that tunes Pedro for you. ----
+    implementation 'com.pedropathing:tuning:1.0.3'
+
+    // ---- Panels: live tuning + graphs in a browser (http://192.168.43.1:8001). ----
+    implementation 'com.bylazar:fullpanels:1.0.20'
+}
