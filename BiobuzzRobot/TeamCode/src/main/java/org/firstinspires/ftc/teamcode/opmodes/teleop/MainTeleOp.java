@@ -46,8 +46,10 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   START / Options    field-centric <-> robot-centric
  *   Left stick button  slow mode ON/OFF
  *
- * Heading hold: when you drive without turning, the robot locks its heading (PID) so it drives
- * straight even if it gets bumped a little.
+ * Rotation is 100% the driver's (right stick X). Moving the left stick never turns the robot.
+ * The only automatic turning is when YOU ask for it: L1 auto shot, or aim assist (A).
+ * Heading hold (robot locks its heading while you drive without turning) is OFF by default:
+ * set HEADING_HOLD = true (here or in Panels) to bring it back.
  */
 @Configurable
 @TeleOp(name = "TeleOp", group = "Competition")
@@ -58,7 +60,7 @@ public class MainTeleOp extends RobotOpMode {
     public static double TURN_SCALE = 0.75;     // max turn speed
     public static double SLOW_SCALE = 0.4;
     public static double TRIM_STEP = 25;
-    public static boolean HEADING_HOLD = true;
+    public static boolean HEADING_HOLD = false; // true = PID locks heading while translating
     public static double HOLD_SETTLE_SEC = 0.20;  // wait after a turn before locking (no "snap back")
     public static double HOLD_GIVE_UP_DEG = 25;   // pushed more than this: stop fighting until sticks released
 
