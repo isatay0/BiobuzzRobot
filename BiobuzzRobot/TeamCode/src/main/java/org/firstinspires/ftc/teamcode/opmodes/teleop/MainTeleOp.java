@@ -33,7 +33,6 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   R2 (trigger)       pre-spin the flywheel to the LUT speed
  *   L1 (bumper)        AUTO SHOT: turns to the target, spins to the speed for this distance,
  *                      then feeds every ball one by one. You can keep driving with the left stick.
- *                      Moving the right stick always overrides the auto-turn.
  *   Y / Triangle       cancel the shot
  *   B / Circle (hold)  manual fire: gate open + feed right now (no aim / speed check)
  *   A / Cross          aim assist ON/OFF: robot keeps facing the target while you drive
@@ -194,11 +193,9 @@ public class MainTeleOp extends RobotOpMode {
 
         // Who controls turning this loop?
         TurnMode mode;
-        if (turnInput != 0) {
-            mode = TurnMode.DRIVER;             // the driver's right stick ALWAYS wins
-        } else if (robot.shooter.isBusy() || aimAssist) {
+        if (robot.shooter.isBusy() || (aimAssist && turnInput == 0)) {
             mode = TurnMode.AIM;
-        } else if (HEADING_HOLD && robot.drive.hasOdometry() && translating
+        } else if (HEADING_HOLD && robot.drive.hasOdometry() && turnInput == 0 && translating
                 && now - lastTurnInputSec >= HOLD_SETTLE_SEC && !holdGaveUp) {
             mode = TurnMode.HOLD;
         } else {
