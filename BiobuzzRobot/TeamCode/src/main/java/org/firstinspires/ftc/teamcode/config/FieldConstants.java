@@ -71,11 +71,8 @@ public class FieldConstants {
     // ---- Park in our LOADING ZONE (AUTO PARK = 5 pts, LEAVE = 3 pts). RED. ----
     public static double PARK_X = 12.7, PARK_Y = 96.2, PARK_H = 90;
 
-    // ---- TeleOp start / "re-localize" spot: robot CENTER on this tile corner, FACING STRAIGHT
-    // AWAY FROM THE DRIVERS. RESET_H must equal RED_DRIVER_FORWARD_DEG, otherwise field-centric
-    // driving starts rotated (stick forward would not move the robot away from you).
-    // Blue is mirrored automatically: (120, 120) facing away from the blue drivers. ----
-    public static double RESET_X = 24, RESET_Y = 24, RESET_H = 0;
+    // ---- TeleOp "re-localize" spot: put the robot CENTER on this tile corner, facing PARK_H. ----
+    public static double RESET_X = 24, RESET_Y = 24, RESET_H = 90;
 
     // ===================================================================== helpers ==========
 

@@ -33,6 +33,7 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
  *   R2 (trigger)       pre-spin the flywheel to the LUT speed
  *   L1 (bumper)        AUTO SHOT: turns to the target, spins to the speed for this distance,
  *                      then feeds every ball one by one. You can keep driving with the left stick.
+ *                      Moving the right stick always overrides the auto-turn.
  *   Y / Triangle       cancel the shot
  *   B / Circle (hold)  manual fire: gate open + feed right now (no aim / speed check)
  *   A / Cross          aim assist ON/OFF: robot keeps facing the target while you drive
@@ -115,7 +116,7 @@ public class MainTeleOp extends RobotOpMode {
                     PoseStorage.ageSeconds(blackboard), savedPose.x(), savedPose.y(), Math.toDegrees(savedPose.heading()));
         } else {
             Pose r = FieldConstants.resetPose(alliance);
-            telemetry.addData("Start pose", "RESET SPOT x %.1f y %.1f h %.0f: put the robot there, FACING AWAY FROM YOU%s",
+            telemetry.addData("Start pose", "RESET SPOT x %.1f y %.1f h %.0f: put the robot there%s",
                     r.x(), r.y(), Math.toDegrees(r.heading()), savedPose != null ? "  (X = use Auto pose)" : "");
         }
         telemetry.addData("Odometry", !robot.drive.hasOdometry() ? "MISSING" : robot.drive.odometryReady() ? "READY" : "not ready - keep still");
@@ -193,9 +194,11 @@ public class MainTeleOp extends RobotOpMode {
 
         // Who controls turning this loop?
         TurnMode mode;
-        if (robot.shooter.isBusy() || (aimAssist && turnInput == 0)) {
+        if (turnInput != 0) {
+            mode = TurnMode.DRIVER;             // the driver's right stick ALWAYS wins
+        } else if (robot.shooter.isBusy() || aimAssist) {
             mode = TurnMode.AIM;
-        } else if (HEADING_HOLD && robot.drive.hasOdometry() && turnInput == 0 && translating
+        } else if (HEADING_HOLD && robot.drive.hasOdometry() && translating
                 && now - lastTurnInputSec >= HOLD_SETTLE_SEC && !holdGaveUp) {
             mode = TurnMode.HOLD;
         } else {
