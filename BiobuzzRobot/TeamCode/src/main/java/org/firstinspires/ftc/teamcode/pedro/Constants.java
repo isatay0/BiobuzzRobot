@@ -60,10 +60,14 @@ public class Constants {
         c.frontRightName.set("Rfd");
         c.backRightName.set("rbd");
 
-        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        // All four were flipped on 2026-12-08: with the old values the robot drove backwards
+        // (field-centric looked like the other alliance) and the right stick turned the wrong
+        // way. Flipping EVERY motor fixes both at once. Check with "TEST: Hardware Check":
+        // each wheel alone (A/B/X/Y) and D-pad UP must roll the robot FORWARD.
+        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
 
         // BRAKE when the driver lets go of the sticks (robot stops instead of rolling).
         c.manualBrakeMode.set(true);

@@ -115,7 +115,7 @@ public class MainTeleOp extends RobotOpMode {
                     PoseStorage.ageSeconds(blackboard), savedPose.x(), savedPose.y(), Math.toDegrees(savedPose.heading()));
         } else {
             Pose r = FieldConstants.resetPose(alliance);
-            telemetry.addData("Start pose", "RESET SPOT x %.1f y %.1f h %.0f: put the robot there%s",
+            telemetry.addData("Start pose", "RESET SPOT x %.1f y %.1f h %.0f: put the robot there, FACING AWAY FROM YOU%s",
                     r.x(), r.y(), Math.toDegrees(r.heading()), savedPose != null ? "  (X = use Auto pose)" : "");
         }
         telemetry.addData("Odometry", !robot.drive.hasOdometry() ? "MISSING" : robot.drive.odometryReady() ? "READY" : "not ready - keep still");
