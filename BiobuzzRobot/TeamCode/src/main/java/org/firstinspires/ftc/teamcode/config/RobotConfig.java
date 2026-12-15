@@ -30,10 +30,11 @@ public final class RobotConfig {
     // ---- Flywheel (2 motors on one shaft) ----
     public static final String SHOOTER_LEFT = "shooterLeft";
     public static final String SHOOTER_RIGHT = "shooterRight";
-    // Both REVERSE in our old code: positive power = shooting direction AND positive velocity.
+    // Positive power must = shooting direction AND positive velocity. Both were REVERSE in our
+    // old code but spun backwards on the real robot, so both are FORWARD now.
     // Check with "TEST: Hardware Check" (both motors must push the wheel the same way).
-    public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIR = DcMotorSimple.Direction.FORWARD;
 
     // ---- Intake ----
     public static final String INTAKE = "intake";
