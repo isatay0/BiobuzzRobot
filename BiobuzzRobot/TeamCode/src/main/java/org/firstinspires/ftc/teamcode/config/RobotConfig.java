@@ -30,11 +30,13 @@ public final class RobotConfig {
     // ---- Flywheel (2 motors on one shaft) ----
     public static final String SHOOTER_LEFT = "shooterLeft";
     public static final String SHOOTER_RIGHT = "shooterRight";
-    // Positive power must = shooting direction AND positive velocity. Both were REVERSE in our
-    // old code but spun backwards on the real robot, so both are FORWARD now.
-    // Check with "TEST: Hardware Check" (both motors must push the wheel the same way).
+    // Positive power must = shooting direction AND positive velocity, for EACH motor.
+    // The two motors face each other, so they need OPPOSITE directions. When both were the same
+    // (both REVERSE, then both FORWARD) one motor fought the other: weak shot (~30 cm) no matter
+    // the target speed. Check with "TEST: Hardware Check": L1 alone and R1 alone must EACH spin
+    // the wheel the shooting way. Wrong way for both -> swap these two values.
     public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
 
     // ---- Intake ----
     public static final String INTAKE = "intake";

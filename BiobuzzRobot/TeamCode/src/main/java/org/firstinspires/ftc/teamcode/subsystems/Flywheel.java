@@ -59,7 +59,9 @@ public class Flywheel implements Subsystem {
     public static double AT_SPEED_SETTLE_SEC = 0.08;
 
     // ---- Limits ----
-    public static double MAX_TARGET = 2500;
+    // goBILDA 6000 rpm motor: 6000 / 60 * 28 = 2800 ticks/s with no load. maxReachable() lowers
+    // this further on a weak battery.
+    public static double MAX_TARGET = 2800;
     // Full power reaches about this many ticks/s per battery volt (measure with the tuner).
     public static double FULL_POWER_TPS_PER_VOLT = 219;
     // Keep this much speed in reserve so the controller can still recover after a shot.
@@ -68,6 +70,11 @@ public class Flywheel implements Subsystem {
     // ---- Encoder health: if one encoder reads much less than the other, trust the higher one. ----
     public static double ENCODER_FAULT_RATIO = 0.5;
     public static double ENCODER_FAULT_MIN_TPS = 400;
+
+    // ---- Safety: motors fighting each other (one direction wrong in RobotConfig). ----
+    // Both get positive power but one encoder turns backwards -> cut power so nothing burns out.
+    public static double FIGHT_MIN_TPS = 150;
+    public static double FIGHT_SEC = 0.3;
 
     public static final double TICKS_PER_REV = 28;
 
@@ -81,6 +88,8 @@ public class Flywheel implements Subsystem {
     private boolean boosting = false;
     private String encoderWarning = null;
     private long withinToleranceSince = -1;
+    private long fightingSince = -1;
+    private boolean fightFault = false;   // latched until the target goes back to 0
 
     public Flywheel(HardwareMap hw, Battery battery) {
         this.battery = battery;
@@ -127,7 +136,11 @@ public class Flywheel implements Subsystem {
         } else if (target <= 0) {
             power = 0;
             boosting = false;
+            fightFault = false;               // re-spinning clears the fault (re-checked at once)
             pid.reset();
+        } else if (fightFault) {
+            power = 0;
+            boosting = false;
         } else {
             // Re-read gains every loop so Panels changes apply instantly.
             pid.setGains(KP, KI, KD, KV)
@@ -139,6 +152,9 @@ public class Flywheel implements Subsystem {
             boosting = USE_BOOST && target - velocity > BOOST_BELOW;
             power = boosting ? 1.0 : pidPower;
         }
+
+        checkFighting();
+        if (fightFault) power = 0;
 
         if (left != null) left.setPower(power);
         if (right != null) right.setPower(power);
@@ -154,6 +170,20 @@ public class Flywheel implements Subsystem {
         Graphs.add("Flywheel target", target);
         Graphs.add("Flywheel actual", velocity);
         Graphs.add("Flywheel power", power);
+    }
+
+    /** Both motors powered forward, but their encoders turn in OPPOSITE directions = they fight. */
+    private void checkFighting() {
+        long now = System.nanoTime();
+        boolean fighting = left != null && right != null && power > 0.2
+                && Math.min(leftVel, rightVel) < -FIGHT_MIN_TPS && Math.max(leftVel, rightVel) > FIGHT_MIN_TPS;
+        if (!fighting) {
+            fightingSince = -1;
+        } else if (fightingSince < 0) {
+            fightingSince = now;
+        } else if ((now - fightingSince) / 1e9 >= FIGHT_SEC) {
+            fightFault = true;
+        }
     }
 
     private void readVelocity() {
@@ -180,6 +210,7 @@ public class Flywheel implements Subsystem {
     public void stop() {
         target = 0;
         openLoopPower = Double.NaN;
+        fightFault = false;
         power = 0;
         pid.reset();
         if (left != null) left.setPower(0);
@@ -204,7 +235,11 @@ public class Flywheel implements Subsystem {
 
     public double rpm() { return velocity / TICKS_PER_REV * 60; }
 
-    public String encoderWarning() { return encoderWarning; }
+    public String encoderWarning() {
+        return fightFault ? "STOPPED: motors fight each other, flip ONE direction in RobotConfig" : encoderWarning;
+    }
+
+    public boolean fightFault() { return fightFault; }
 
     public PIDFController pid() { return pid; }
 
@@ -225,8 +260,10 @@ public class Flywheel implements Subsystem {
             t.addLine("Flywheel: NOT CONFIGURED (" + RobotConfig.SHOOTER_LEFT + " / " + RobotConfig.SHOOTER_RIGHT + ")");
             return;
         }
-        t.addData("Flywheel", "%.0f / %.0f t/s  pwr %.2f%s%s", velocity, target, power,
+        t.addData("Flywheel", "%.0f / %.0f t/s (%.0f rpm)  pwr %.2f%s%s", velocity, target, rpm(), power,
                 boosting ? " BOOST" : "", atSpeed() ? "  AT SPEED" : "");
+        t.addData("Flywheel L / R", "%.0f / %.0f t/s", leftVel, rightVel);
+        if (fightFault) t.addData("!! Flywheel", "STOPPED: the two motors fight each other. Flip ONE direction in config/RobotConfig.java");
         if (encoderWarning != null) t.addData("!! Flywheel", encoderWarning);
     }
 }

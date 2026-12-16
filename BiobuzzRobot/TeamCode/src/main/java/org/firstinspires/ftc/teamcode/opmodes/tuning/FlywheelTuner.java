@@ -109,6 +109,9 @@ public class FlywheelTuner extends RobotOpMode {
         // ---- screen ----
         telemetry.addLine(measuringTop ? "MEASURING TOP SPEED (full power). X = stop" : spinning ? "SPINNING (A = stop)" : "stopped (A = spin)");
         telemetry.addData("Target / actual", "%.0f / %.0f ticks/s  (%.0f rpm)", target, vel, robot.flywheel.rpm());
+        telemetry.addData("Left / right encoder", "%.0f / %.0f ticks/s  (both must be POSITIVE)",
+                robot.flywheel.leftVelocity(), robot.flywheel.rightVelocity());
+        if (robot.flywheel.encoderWarning() != null) telemetry.addData("!! Flywheel", robot.flywheel.encoderWarning());
         telemetry.addData("Power", "%.3f  (P %.3f  I %.3f  D %.3f  F %.3f)%s", robot.flywheel.power(),
                 robot.flywheel.pid().getP(), robot.flywheel.pid().getI(), robot.flywheel.pid().getD(),
                 robot.flywheel.pid().getF(), robot.flywheel.boosting() ? " BOOST" : "");
