@@ -64,30 +64,30 @@ public class Constants {
         // (field-centric looked like the other alliance) and the right stick turned the wrong
         // way. Flipping EVERY motor fixes both at once. Check with "TEST: Hardware Check":
         // each wheel alone (A/B/X/Y) and D-pad UP must roll the robot FORWARD.
-        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);   // flipped 2026-12-17: rolled backwards
+        // All four flipped 2026-12-17 (team: every wheel was rolling backwards).
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
 
         // BRAKE when the driver lets go of the sticks (robot stops instead of rolling).
         c.manualBrakeMode.set(true);
     });
 
     // ------------------------------------------------------------------------------------------
-    // ODOMETRY (goBILDA Pinpoint). TODO: run "2. Pinpoint Tuner" and paste its block here.
+    // ODOMETRY (goBILDA Pinpoint). Measured with "2. Pinpoint Tuner" on 2026-12-17.
     //   xPodOffset = how far LEFT of the robot center the FORWARD pod is (inches, right = negative)
     //   yPodOffset = how far FORWARD of the robot center the STRAFE pod is (inches, back = negative)
-    // The 0.0 values below are placeholders: the robot still drives, but heading changes will
-    // slightly corrupt x/y until the real offsets are measured.
+    // Re-run the tuner if the pods are moved.
     // ------------------------------------------------------------------------------------------
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        c.xPodOffset.set(0.0);   // TODO measure (Pinpoint Tuner)
-        c.yPodOffset.set(0.0);   // TODO measure (Pinpoint Tuner)
+        c.xPodOffset.set(2.9124513761265076);   // Pinpoint Tuner 2026-12-17
+        c.yPodOffset.set(0.5111852405578133);   // Pinpoint Tuner 2026-12-17
         c.offsetUnits.set(DistanceUnit.INCH);
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // TODO check pod type
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // TODO Pinpoint Tuner
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // TODO Pinpoint Tuner
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // Pinpoint Tuner 2026-12-17
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-17
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-17
     });
 
     // ------------------------------------------------------------------------------------------

@@ -32,7 +32,7 @@ public final class RobotConfig {
     // Positive power must = shooting direction AND positive velocity.
     // Check with "TEST: Hardware Check" (L1 spins it): wrong way -> flip SHOOTER_LEFT_DIR.
     public static final String SHOOTER_LEFT = "shooterLeft";
-    public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.REVERSE;   // flipped 2026-12-17
     // Second motor. USE_SHOOTER_RIGHT = false: it is ignored even if it is still in the Driver Hub
     // configuration. When it is replaced: set true (it faces the first motor, so it needs the
     // OPPOSITE direction, otherwise the two motors fight and the shot is weak).
