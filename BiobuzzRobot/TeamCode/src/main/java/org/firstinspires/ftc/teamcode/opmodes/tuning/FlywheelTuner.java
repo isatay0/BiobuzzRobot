@@ -24,7 +24,8 @@ import java.util.Locale;
  *   D-pad LEFT / RIGHT   choose the gain: KV, KS, KP, KI, KD
  *   R1 / L1              selected gain up / down   (hold R2 for 10x bigger steps)
  *   Y / Triangle         selected gain = 0
- *   B / Circle (hold)    feed balls (gate + intake) to see the speed dip and recovery
+ *   B / Circle (hold)    GATE OPEN + intake feeds balls (also spins the wheel to the target if it
+ *                        isn't spinning yet), to see the speed dip and recovery
  *   X / Square           MEASURE TOP SPEED: full power, no PID -> suggests KV
  *   BACK / Share         toggle BOOST (full power when far below target)
  *
@@ -86,7 +87,7 @@ public class FlywheelTuner extends RobotOpMode {
         // ---- commands (the Shooter turns these into flywheel/gate/intake outputs) ----
         robot.shooter.setSpeedOverride(target);
         robot.shooter.setSpinUp(spinning);
-        robot.shooter.setManualFire(driver.down(Button.B) && spinning);
+        robot.shooter.setManualFire(driver.down(Button.B));   // gate open + feed, any time
         robot.flywheel.setOpenLoopPower(measuringTop ? 1.0 : Double.NaN);
 
         // ---- measurements ----
@@ -108,6 +109,7 @@ public class FlywheelTuner extends RobotOpMode {
 
         // ---- screen ----
         telemetry.addLine(measuringTop ? "MEASURING TOP SPEED (full power). X = stop" : spinning ? "SPINNING (A = stop)" : "stopped (A = spin)");
+        telemetry.addLine("Hold B / Circle = GATE OPEN + feed balls" + (robot.gate.isOpen() ? "   >> GATE OPEN <<" : ""));
         telemetry.addData("Target / actual", "%.0f / %.0f ticks/s  (%.0f rpm)", target, vel, robot.flywheel.rpm());
         telemetry.addData("Encoder", "%.0f ticks/s  (must be POSITIVE while spinning)", robot.flywheel.velocity());
         if (robot.flywheel.encoderWarning() != null) telemetry.addData("!! Flywheel", robot.flywheel.encoderWarning());
