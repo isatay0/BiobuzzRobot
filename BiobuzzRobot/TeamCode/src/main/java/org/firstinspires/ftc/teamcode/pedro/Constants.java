@@ -67,7 +67,7 @@ public class Constants {
         c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
         c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
         c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);   // flipped 2026-12-17: rolled backwards
 
         // BRAKE when the driver lets go of the sticks (robot stops instead of rolling).
         c.manualBrakeMode.set(true);

@@ -42,10 +42,10 @@ public final class RobotConfig {
 
     // ---- Intake ----
     public static final String INTAKE = "intake";
-    public static final DcMotorSimple.Direction INTAKE_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction INTAKE_DIR = DcMotorSimple.Direction.REVERSE;
     // Optional second intake motor. If it is not in the configuration it is simply skipped.
     public static final String INTAKE_2 = "intake2";
-    public static final DcMotorSimple.Direction INTAKE_2_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction INTAKE_2_DIR = DcMotorSimple.Direction.REVERSE;
 
     // ---- Flower opener servo (positions OPEN / CLOSED in subsystems/FlowerOpener.java) ----
     public static final String FLOWER = "flower";
