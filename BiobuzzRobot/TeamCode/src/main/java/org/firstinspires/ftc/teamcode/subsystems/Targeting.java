@@ -32,16 +32,20 @@ import java.util.Locale;
 public class Targeting {
 
     // ---- Lookup table: distance (inches, shooter -> cell) -> flywheel speed (ticks/s). ----
-    // !!! STARTING GUESSES. Replace with the numbers printed by "TUNE: Shot LUT Finder". !!!
+    // MEASURED 2026-12-17 (one flywheel motor, battery 13.5 -> 12.8 V, cell 1 at 58, 54).
+    // Robot-center spots (45.3, 53.1, 68.9 in from the cell) minus the 9.85 in shooter offset.
+    // Each speed sits inside the range that scored 3 in a row from that spot:
+    //   45.3 in: 1500-1700    53.1 in: 1500-1600    68.9 in: 1550-1650
+    // Spots 31.6, 38.5 and 76.2 in (and 62.3 in from x 120, y 48) could not score at all.
     // LUT_DIST must be increasing, and both arrays the same length.
-    public static double[] LUT_DIST = { 24,   36,   48,   60,   72,   96,   120  };
-    public static double[] LUT_VEL  = { 1250, 1350, 1450, 1550, 1650, 1850, 2050 };
+    public static double[] LUT_DIST = { 35.4, 43.2, 59.0 };
+    public static double[] LUT_VEL  = { 1575, 1575, 1600 };
 
     // ---- Shooter geometry ----
     public static boolean SHOOTER_FACES_FORWARD = true; // false if balls leave out of the robot's BACK
     // Where the ball leaves, measured from the robot center along the robot's forward axis (inches).
     // Positive = in front of the center. Used for the distance -> LUT.
-    public static double SHOOTER_OFFSET_FORWARD = 0;
+    public static double SHOOTER_OFFSET_FORWARD = 9.85;   // measured 2026-12-17
 
     public enum CellChoice { AUTO, CELL_1, CELL_2 }
 
@@ -129,10 +133,20 @@ public class Targeting {
         return LUT_DIST.length == 0 || distance < LUT_DIST[0] - 6 || distance > LUT_DIST[LUT_DIST.length - 1] + 6;
     }
 
+    /** "IN RANGE", or how far to move to get into the range we can score from. */
+    public String rangeText() {
+        double[] d = overrideTable != null && overrideTable.size() > 0 ? null : LUT_DIST;
+        if (d == null) return outsideMeasuredRange() ? "outside the recorded points" : "IN RANGE";
+        if (d.length == 0) return "no shooting table";
+        if (distance < d[0] - 3) return String.format(Locale.US, "TOO CLOSE: back up %.0f in", d[0] - distance);
+        if (distance > d[d.length - 1] + 3) return String.format(Locale.US, "TOO FAR: move %.0f in closer", distance - d[d.length - 1]);
+        return "IN RANGE";
+    }
+
     public void addTelemetry(Telemetry t) {
         t.addData("Target", String.format(Locale.US, "cell %d (%s)  %.0f in  aim %.0f deg  speed %.0f%s",
                 cell, choice, distance, Math.toDegrees(aimHeading), lutSpeed,
                 trim != 0 ? String.format(Locale.US, " (trim %+.0f)", trim) : ""));
-        if (outsideMeasuredRange()) t.addLine("!! distance outside the LUT: speed is a guess");
+        t.addData("RANGE", rangeText());
     }
 }
