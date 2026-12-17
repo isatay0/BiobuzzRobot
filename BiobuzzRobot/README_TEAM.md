@@ -31,7 +31,7 @@ Every file has comments that explain what it does and why.
 | `flower` | Servo: flower opener (positions in `subsystems/FlowerOpener.java`) | |
 | `intake` | Motor | Expansion Hub, motor port 3 |
 | `gate` | Servo (goBILDA 2000-0025-0003) | Expansion Hub, servo port 1 |
-| `intake2` | *(optional)* second intake motor | |
+| `intake2` | Second intake motor (runs with `intake`, same power) | |
 
 Drive and Pinpoint names live in `pedro/Constants.java`. All other names are in `config/RobotConfig.java`.
 

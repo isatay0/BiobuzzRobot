@@ -43,7 +43,9 @@ public final class RobotConfig {
     // ---- Intake ----
     public static final String INTAKE = "intake";
     public static final DcMotorSimple.Direction INTAKE_DIR = DcMotorSimple.Direction.FORWARD;
-    // Optional second intake motor. If it is not in the configuration it is simply skipped.
+    // Second intake motor: gets the SAME power as "intake" (R2 in / L2 out drive both).
+    // If it is not in the configuration it is simply skipped. If it pulls the wrong way in
+    // "TEST: Hardware Check" (left stick button = this motor alone), flip INTAKE_2_DIR.
     public static final String INTAKE_2 = "intake2";
     public static final DcMotorSimple.Direction INTAKE_2_DIR = DcMotorSimple.Direction.FORWARD;
 
