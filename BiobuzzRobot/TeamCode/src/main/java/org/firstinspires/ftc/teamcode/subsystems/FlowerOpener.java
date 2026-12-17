@@ -10,13 +10,14 @@ import org.firstinspires.ftc.teamcode.config.RobotConfig;
 /**
  * FLOWER OPENER - one servo with two positions: OPEN and CLOSED.
  *
- * TeleOp: L1 switches between them. Auto: see ScoringAuto.OPEN_FLOWER_AT_PICKUP.
+ * TeleOp: RIGHT STICK BUTTON switches between them. Auto: see ScoringAuto.OPEN_FLOWER_AT_PICKUP.
  *
  * !!! OPEN / CLOSED below are placeholders. Find the real numbers with "TUNE: Servo Positions"
  * (choose "flower", move it with the D-pad, write down both numbers) and paste them here. If the
  * servo buzzes while still, it is pushing against something: back off 0.01-0.02.
  *
- * It starts CLOSED. Like the gate, it only moves after START (update() is not called in INIT).
+ * The servo does NOT move at all until the first open/close/toggle command: a wrong placeholder
+ * number can't make it jam against the mechanism the moment you press START.
  */
 @Configurable
 public class FlowerOpener implements Subsystem {
@@ -25,17 +26,18 @@ public class FlowerOpener implements Subsystem {
 
     private final Servo servo;
     private boolean open = false;
+    private boolean commanded = false;   // false = never told to move: send nothing
 
     public FlowerOpener(HardwareMap hw) {
         servo = hw.tryGet(Servo.class, RobotConfig.FLOWER);
     }
 
-    public void open() { open = true; }
+    public void open() { open = true; commanded = true; }
 
-    public void close() { open = false; }
+    public void close() { open = false; commanded = true; }
 
-    /** OPEN -> CLOSED, CLOSED -> OPEN. */
-    public void toggle() { open = !open; }
+    /** OPEN -> CLOSED, CLOSED -> OPEN. (The first press opens it.) */
+    public void toggle() { open = !open; commanded = true; }
 
     public boolean isOpen() { return open; }
 
@@ -44,7 +46,7 @@ public class FlowerOpener implements Subsystem {
     @Override
     public void update() {
         // Read OPEN/CLOSED every loop: changing them in Panels moves the servo immediately.
-        if (servo != null) servo.setPosition(open ? OPEN : CLOSED);
+        if (servo != null && commanded) servo.setPosition(open ? OPEN : CLOSED);
     }
 
     @Override

@@ -3,8 +3,6 @@ package org.firstinspires.ftc.teamcode.opmodes.tuning;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.RobotLog;
 
-import com.bylazar.configurables.annotations.Configurable;
-
 import org.firstinspires.ftc.teamcode.control.LookupTable;
 import org.firstinspires.ftc.teamcode.opmodes.teleop.MainTeleOp;
 import org.firstinspires.ftc.teamcode.subsystems.Targeting;
@@ -18,7 +16,7 @@ import java.util.Locale;
  *  TUNE: Shot LUT Finder - fills the distance -> flywheel speed table. docs/03_LOOKUP_TABLES.md
  * ============================================================================================
  *
- * It is the normal TeleOp (drive, R1 auto-shot with aiming, R2 intake...) plus:
+ * It is the normal TeleOp (drive, L1 auto-shot with aiming, L2 intake...) plus:
  *
  *   D-pad UP / DOWN   speed +/- 25 for THIS distance (shots short -> UP, long -> DOWN)
  *   A / Cross         RECORD: "this distance = this speed" into the live table
@@ -29,15 +27,12 @@ import java.util.Locale;
  *   0. PREREQUISITES: flywheel PIDF tuned, heading PID tuned, odometry correct, battery > 12.8 V.
  *      The robot must know where it is: start on the RESET spot (or after an Auto).
  *   1. Drive to the closest distance you will shoot from. STOP moving.
- *   2. R1 to shoot. Short? D-pad UP. Long? D-pad DOWN. Repeat until 3 volleys in a row score.
+ *   2. L1 to shoot. Short? D-pad UP. Long? D-pad DOWN. Repeat until 3 volleys in a row score.
  *   3. A to record. Drive ~12 in farther. Repeat to your longest shot.
  *   4. Copy the two printed lines into subsystems/Targeting.java (LUT_DIST / LUT_VEL).
  */
-@Configurable
 @TeleOp(name = "TUNE: Shot LUT Finder", group = "Tuning")
 public class ShotLutFinder extends MainTeleOp {
-
-    public static double TRIM_STEP = 25;
 
     private LookupTable table;
     private String message = "";
@@ -58,8 +53,6 @@ public class ShotLutFinder extends MainTeleOp {
     @Override
     protected void extraControls() {
         double distance = robot.targeting.distance();
-        if (driver.pressed(Button.DPAD_UP)) robot.targeting.addTrim(TRIM_STEP);
-        if (driver.pressed(Button.DPAD_DOWN)) robot.targeting.addTrim(-TRIM_STEP);
         double speedNow = robot.targeting.lutSpeed();      // table value + trim
 
         if (driver.pressed(Button.A)) {

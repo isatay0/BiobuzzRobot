@@ -53,19 +53,27 @@ Drive and Pinpoint names live in `pedro/Constants.java`. All other names are in 
 
 ## TeleOp controls
 
-| Button (PlayStation / Xbox) | What it does |
+| Button (Xbox / PlayStation) | What it does |
 |---|---|
 | Left stick | Drive (field-centric) |
 | Right stick X | Turn |
-| R2 / right trigger | Intake in (harder = faster) |
-| L2 / left trigger | Intake out (harder = faster) |
-| **R1 / right bumper** | **AUTO SHOT**: the robot turns to the target, sets the flywheel speed for this distance, then feeds every ball. You can keep driving. Press R1 again to cancel. |
-| L1 / left bumper | Flower opener: open / closed |
-| Cross / A (hold) | Gate open (the flywheel spins up; push balls in with R2) |
-| Triangle / Y (hold 0.5 s) | Position reset: the robot is pushed into **our field corner** (`FieldConstants.CORNER_*`, mirrored for blue). The gamepad rumbles. |
+| L2 / left trigger | Intake in (harder = faster) |
+| R1 / right bumper | Intake out |
+| R2 / right trigger | Pre-spin the flywheel to the speed for the current distance |
+| **L1 / left bumper** | **AUTO SHOT**: the robot turns to the target and spins up to the speed for this distance, then feeds the balls one by one. You can keep driving. |
+| Y / Triangle | Cancel the shot |
+| B / Circle (hold) | Manual fire: gate open and feed now |
+| A / Cross | Aim assist on/off: the robot keeps facing the target while you drive, and the flywheel stays spun up |
+| X / Square (hold) | Drive itself to the nearest shooting spot (only after Foresight is tuned) |
+| D-pad up / down | Flywheel speed trim ±25 |
+| D-pad left | Target cell: AUTO → 1 → 2 |
+| D-pad right (hold 0.6 s) | Re-localize: the robot is on the reset spot |
+| Back / Share | Reset heading: the robot faces straight away from you |
+| Start / Options | Switch between field-centric and robot-centric |
+| Left stick button | Slow mode |
+| Right stick button (press the right stick down) | Flower opener open / closed |
 
-In INIT: D-pad left = RED, D-pad right = BLUE.
-Gamepad 2 can also use R2, L2, R1, L1 and Cross, so a second driver can run the mechanisms.
+Gamepad 2 can also use all the mechanism buttons (L2, R1, R2, L1, Y, B, D-pad, right stick button), so a second driver can run the shooter and the flower opener.
 
 ## What still has to be measured on the real robot
 
