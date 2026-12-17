@@ -78,16 +78,16 @@ public class Constants {
     // ODOMETRY (goBILDA Pinpoint). Measured with "2. Pinpoint Tuner" on 2026-12-17.
     //   xPodOffset = how far LEFT of the robot center the FORWARD pod is (inches, right = negative)
     //   yPodOffset = how far FORWARD of the robot center the STRAFE pod is (inches, back = negative)
-    // Re-run the tuner if the pods are moved.
+    // FORWARD pod -> Pinpoint X port, STRAFE pod -> Y port. Re-run the tuner if the pods or cables move.
     // ------------------------------------------------------------------------------------------
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        c.xPodOffset.set(2.9124513761265076);   // Pinpoint Tuner 2026-12-17
-        c.yPodOffset.set(0.5111852405578133);   // Pinpoint Tuner 2026-12-17
+        c.xPodOffset.set(2.5724341925673597);   // Pinpoint Tuner 2026-12-17 (after swapping X/Y cables)
+        c.yPodOffset.set(-3.936946298193744);   // Pinpoint Tuner 2026-12-17 (after swapping X/Y cables)
         c.offsetUnits.set(DistanceUnit.INCH);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // Pinpoint Tuner 2026-12-17
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-17
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-17
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);       // Pinpoint Tuner 2026-12-17
     });
 
     // ------------------------------------------------------------------------------------------
