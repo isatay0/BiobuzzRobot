@@ -63,7 +63,6 @@ public class Intake implements Subsystem {
     @Override
     public void addTelemetry(Telemetry t) {
         t.addData("Intake", motor == null ? "NOT CONFIGURED (" + RobotConfig.INTAKE + ")"
-                : String.format(java.util.Locale.US, "%.0f%%  (%s)", power * 100,
-                        motor2 != null ? "2 motors" : "1 motor, no \"" + RobotConfig.INTAKE_2 + "\" in config"));
+                : String.format(java.util.Locale.US, "%.0f%%", power * 100));
     }
 }

@@ -34,8 +34,7 @@ import org.firstinspires.ftc.teamcode.util.Hubs;
  *   R1              second flywheel motor, only if RobotConfig.USE_SHOOTER_RIGHT = true
  *   R2 (analog)     flywheel                        -> note the top velocity at full R2
  *   BACK / Share    flower opener OPEN <-> CLOSED
- *   L2 (analog)     BOTH intake motors in   D-pad DOWN  both out   (both must pull balls IN)
- *   Left stick button   second intake motor (intake2) ALONE, to check its direction
+ *   L2 (analog)     intake in        D-pad DOWN  intake out
  *   D-pad LEFT / RIGHT  gate CLOSED / OPEN
  *
  *   Odometry: push the robot by hand. Forward -> x goes UP. Left -> y goes UP.
@@ -50,7 +49,7 @@ public class HardwareCheck extends OpMode {
 
     private Hubs hubs;
     private Battery battery;
-    private DcMotorEx fl, fr, bl, br, shooterL, shooterR, intake, intake2;
+    private DcMotorEx fl, fr, bl, br, shooterL, shooterR, intake;
     private ServoImplEx gate;
     private PinpointLocalizer odo;
     private boolean gateOpen = false;
@@ -69,7 +68,6 @@ public class HardwareCheck extends OpMode {
         shooterR = RobotConfig.USE_SHOOTER_RIGHT ? motor(RobotConfig.SHOOTER_RIGHT, RobotConfig.SHOOTER_RIGHT_DIR) : null;
         flower = hardwareMap.tryGet(Servo.class, RobotConfig.FLOWER);
         intake = motor(RobotConfig.INTAKE, RobotConfig.INTAKE_DIR);
-        intake2 = motor(RobotConfig.INTAKE_2, RobotConfig.INTAKE_2_DIR);
         gate = hardwareMap.tryGet(ServoImplEx.class, RobotConfig.GATE);
         try {
             odo = Constants.createLocalizer(hardwareMap);
@@ -78,7 +76,7 @@ public class HardwareCheck extends OpMode {
         }
         telemetry.addLine("Put the robot ON BLOCKS (wheels off the ground) before pressing START.");
         telemetry.addLine(found("Drive", fl, fr, bl, br) + "   " + found("Flywheel", shooterL)
-                + "   " + found("Intake", intake, intake2) + "   Gate " + (gate != null ? "OK" : "MISSING")
+                + "   " + found("Intake", intake) + "   Gate " + (gate != null ? "OK" : "MISSING")
                 + "   Pinpoint " + (odo != null ? "OK" : "MISSING"));
     }
 
@@ -113,9 +111,7 @@ public class HardwareCheck extends OpMode {
         double both = gamepad1.right_trigger;
         set(shooterL, gamepad1.left_bumper ? TEST_POWER : both);
         set(shooterR, gamepad1.right_bumper ? TEST_POWER : both);
-        double intakePower = gamepad1.dpad_down ? -0.5 : gamepad1.left_trigger;
-        set(intake, intakePower);
-        set(intake2, gamepad1.left_stick_button ? TEST_POWER : intakePower);
+        set(intake, gamepad1.dpad_down ? -0.5 : gamepad1.left_trigger);
 
         if (gamepad1.dpad_left) gateOpen = false;
         if (gamepad1.dpad_right) gateOpen = true;
@@ -132,7 +128,6 @@ public class HardwareCheck extends OpMode {
         show("Flywheel (L1)", shooterL);
         if (RobotConfig.USE_SHOOTER_RIGHT) show("Flywheel 2 (R1)", shooterR);
         show("Intake (L2 / D-pad down)", intake);
-        show("Intake 2 (L2, or left stick button alone)", intake2);
         telemetry.addData("Gate (D-pad L/R)", gate == null ? "MISSING" : gateOpen ? "OPEN " + Gate.OPEN : "CLOSED " + Gate.CLOSED);
         telemetry.addData("Flower opener (BACK)", flower == null ? "MISSING" : !flowerMoved ? "not moved yet"
                 : flowerOpen ? "OPEN " + FlowerOpener.OPEN : "CLOSED " + FlowerOpener.CLOSED);
@@ -160,6 +155,6 @@ public class HardwareCheck extends OpMode {
 
     @Override
     public void stop() {
-        for (DcMotorEx m : new DcMotorEx[]{fl, fr, bl, br, shooterL, shooterR, intake, intake2}) set(m, 0);
+        for (DcMotorEx m : new DcMotorEx[]{fl, fr, bl, br, shooterL, shooterR, intake}) set(m, 0);
     }
 }
