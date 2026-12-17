@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.subsystems.DriveBase;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerOpener;
 import org.firstinspires.ftc.teamcode.subsystems.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
@@ -39,6 +40,7 @@ public class Robot {
     public final Gate gate;
     public final Targeting targeting;
     public final Shooter shooter;
+    public final FlowerOpener flower;
 
     /** Which alliance we are. TeleOp/Auto set it in init. Targeting and mirroring use it. */
     public Alliance alliance = Alliance.RED;
@@ -55,6 +57,7 @@ public class Robot {
         gate = new Gate(hardwareMap);
         targeting = new Targeting();
         shooter = new Shooter(flywheel, gate, intake, targeting);
+        flower = new FlowerOpener(hardwareMap);
     }
 
     /** STEP 1 of every loop: fresh sensor data. */
@@ -68,12 +71,14 @@ public class Robot {
     /** STEP 3 of every loop: run the mechanism state machines and write motor powers. */
     public void write() {
         shooter.update();   // also updates flywheel, gate, intake
+        flower.update();
     }
 
     /** Everything to a safe state. */
     public void stop() {
         drive.stop();
         shooter.stop();
+        flower.stop();
     }
 
     public void addTelemetry(Telemetry t) {
@@ -83,6 +88,7 @@ public class Robot {
         flywheel.addTelemetry(t);
         intake.addTelemetry(t);
         gate.addTelemetry(t);
+        flower.addTelemetry(t);
         t.addData("Battery", "%.1f V", battery.volts());
     }
 }

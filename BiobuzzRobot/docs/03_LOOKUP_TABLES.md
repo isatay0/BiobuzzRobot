@@ -47,7 +47,7 @@ Code: `control/LookupTable.java` (`interpolate()` is about 10 lines, read it). T
 **Procedure:**
 1. Start on the reset spot (or right after an Auto) so the robot knows where it is.
 2. Drive to the **closest** distance you'll ever shoot from. **Stop.**
-3. Press L1 (auto shot). Watch where the balls go:
+3. Press R1 (auto shot). Watch where the balls go:
    - short → D-pad UP (+25 ticks/s)
    - long → D-pad DOWN (−25)
    - left/right misses are aim (heading PID or cell position), not speed. Don't fix those with the LUT.

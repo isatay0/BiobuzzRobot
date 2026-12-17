@@ -24,7 +24,7 @@ teamcode/
 ├── opmodes/           what shows up on the Driver Hub
 │   ├── RobotOpMode        base class: read -> your code -> write, every loop
 │   ├── teleop/MainTeleOp
-│   ├── auto/              MainAuto (Pedro paths), BackupAuto (no Pedro), AutoBase, AutoMenu
+│   ├── auto/              ScoringAuto + ParkAuto (Pedro paths, one OpMode per alliance), BackupAuto (no Pedro), AutoBase, AutoMenu
 │   └── tuning/            HardwareCheck, FlywheelTuner, HeadingTuner, ServoTuner, ShotLutFinder, PoseRecorder
 ├── util/              small helpers (GamepadEx, Alliance, PoseStorage, Hubs, Battery, Graphs, ...)
 └── pedro/             Pedro Pathing config (Constants) + AutoTune (Tuning, procedures/)

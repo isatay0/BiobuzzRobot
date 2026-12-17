@@ -36,20 +36,23 @@ robot.drive.isBusy();       // false when finished (then it holds the end pose)
 ```
 Units: inches and radians. `Alliance.pose(x, y, deg)` converts degrees for you and mirrors for blue.
 
-## 4. How MainAuto is built
-- **INIT menu** (`AutoMenu`): alliance, start 1/2, delay, cycles 0–2, park yes/no, mechanisms on/off.
-  One OpMode instead of a dozen near-copies, and you can adapt to your partner in seconds.
+## 4. How the autos are built
+- **Four OpModes, nothing to choose in INIT:** `AUTO RED: score`, `AUTO BLUE: score` (`ScoringAuto`, from
+  START 1) and `AUTO RED: park only`, `AUTO BLUE: park only` (`ParkAuto`, from START 2). Each red/blue
+  file is 5 lines that only say which alliance; all the logic is in `ScoringAuto` / `ParkAuto`.
+- **Scoring routine:** shoot the preload → drive to flower 1 → collect it (slow, intake on) → shoot →
+  flower 2 → collect → shoot → stop. `FLOWERS` (0–2) sets how many flowers it collects.
+  `OPEN_FLOWER_AT_PICKUP = true` opens the flower opener at each flower and closes it after.
 - **State machine** (docs/04): `go(step)` starts each action. The `switch` waits for it to finish.
 - **Paths start from where the robot really is** (`lineTo(target, heading)` uses the current pose), so
   one late or bumped step doesn't break all the following ones.
 - **Every path has a timeout.** If you're stuck on a ball, the auto moves on.
-- **Time guard:** with less than `PARK_TIME_NEEDED` left it cancels everything and parks
-  (LEAVE 3 + PARK 5 points). A new cycle only starts if `CYCLE_TIME_ESTIMATE` fits.
+- **Time guard:** a flower trip only starts if `FLOWER_TRIP_SEC` fits in the time left.
 - **The flywheel spins up while driving** to the shooting spot, so the shot starts right away.
 - **Aiming:** the robot arrives already facing the cell (the path's end heading is computed with
   `aimHeadingAt(spot)`), then `aimWhileShooting()` fine-tunes the heading with the HeadingController.
 - **Pose handoff:** the pose is saved every loop, so TeleOp starts knowing where the robot is.
-- `Mechanisms: OFF` drives only the paths, which is useful for testing paths safely.
+- `ParkAuto.DELAY_SEC` waits before moving, if your partner needs the space first.
 
 ## 5. Adding something to the auto (example: wait for a partner at the shooting spot)
 1. Add a step to the enum: `WAIT_FOR_PARTNER`.
@@ -59,13 +62,13 @@ Units: inches and radians. `Alliance.pose(x, y, deg)` converts degrees for you a
 5. Add `public static double PARTNER_WAIT = 2;` so it's tunable in Panels.
 
 ## 6. Testing an auto (do it in this order)
-1. `Mechanisms: OFF`, robot on the field, Panels open: watch the step names and the pose.
+1. Without balls, robot on the field, Panels open: watch the step names and the pose.
 2. Check every end position with a tape measure. If it's off by more than ~1 in, fix odometry or
    Foresight before blaming the path.
-3. `Mechanisms: ON`, with balls.
+3. Now with balls.
 4. Run it **10 times in a row**. An auto that works 6 out of 10 times is not done. Watch "Path timeouts"
    in telemetry: any timeout means a path that doesn't finish cleanly.
-5. Run it from both alliances (mirroring!) and with Delay > 0.
+5. Run both the RED and the BLUE OpMode (mirroring!).
 
 ## 7. Before Foresight is tuned
 Use **BACKUP AUTO: shoot + leave (no Pedro)**. It aims with the HeadingController, shoots the preload, then

@@ -67,6 +67,7 @@ public class Shooter implements Subsystem {
     private double driverIntake = 0;
     private boolean spinUpRequested = false;
     private boolean manualFire = false;
+    private boolean gateHeld = false;
     private boolean aimReady = false;
     private double speedOverride = Double.NaN;
 
@@ -117,6 +118,12 @@ public class Shooter implements Subsystem {
     /** Hold to fire immediately: gate open + feed, no speed/aim checks (driver override). */
     public void setManualFire(boolean fire) { manualFire = fire; }
 
+    /**
+     * TeleOp X / Cross held: gate OPEN and the flywheel spins to the speed for this distance, but
+     * the intake stays under the driver's control (R2 pushes the balls in). Used only while IDLE.
+     */
+    public void setGateHeld(boolean held) { gateHeld = held; }
+
     /** Tuners: use this speed instead of the LUT. NaN = use the LUT. */
     public void setSpeedOverride(double ticksPerSecond) { speedOverride = ticksPerSecond; }
 
@@ -138,9 +145,9 @@ public class Shooter implements Subsystem {
         switch (state) {
             case IDLE:
             default:
-                gateOpen = manualFire;
+                gateOpen = manualFire || gateHeld;
                 intakePower = manualFire ? Intake.FEED_POWER : driverIntake;
-                flyTarget = (spinUpRequested || manualFire) ? liveSpeed : IDLE_VELOCITY;
+                flyTarget = (spinUpRequested || manualFire || gateHeld) ? liveSpeed : IDLE_VELOCITY;
                 break;
 
             case SPIN_UP:                              // wheel speeding up + robot turning to aim
@@ -248,6 +255,7 @@ public class Shooter implements Subsystem {
         driverIntake = 0;
         spinUpRequested = false;
         manualFire = false;
+        gateHeld = false;
         flywheel.stop();
         gate.stop();
         intake.stop();

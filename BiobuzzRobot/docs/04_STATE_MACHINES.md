@@ -62,19 +62,19 @@ Things to notice in the code:
 - The speed is **locked** when feeding starts, so a bump during the volley doesn't change it.
 - In `IDLE` the driver controls the intake. In every other state the shooter does, so the two can never fight.
 
-## 4. The autonomous (`opmodes/auto/MainAuto.java`)
+## 4. The autonomous (`opmodes/auto/ScoringAuto.java`)
 A second state machine, one level up: its states are *whole actions* (drive a path, shoot, sweep).
 
 ```
-DELAY → DRIVE_TO_SHOOT → SHOOT ─┬→ DRIVE_TO_PICKUP → SWEEP ─┐
-               ▲                │                           │
-               └────────────────┼───────────────────────────┘  (repeat for each cycle)
-                                └→ DRIVE_TO_PARK → DONE
+DRIVE_TO_SHOOT → SHOOT ─┬→ DRIVE_TO_FLOWER → COLLECT ─┐
+       ▲                │                              │
+       └────────────────┼──────────────────────────────┘  (flower 1, then flower 2)
+                        └→ DONE
 ```
 Two good habits in it:
 - `go(step)` **starts** the step's action (starts a path, requests a shot) **once**. The `switch` only
   **waits** for it to finish. Keep "start" and "wait" separate and the auto stays easy to read.
-- **Global guards** run before the switch: "less than 3 s left → cancel everything, go park".
+- **Time guard:** a flower trip only starts if `FLOWER_TRIP_SEC` still fits in the 30 s.
 
 Note that the auto state machine *uses* the shooter state machine: SHOOT calls `requestShot()` and waits for
 `volleysFinished()` to go up. Small machines inside bigger machines is how complex robots stay simple.
@@ -84,7 +84,7 @@ Note that the auto state machine *uses* the shooter state machine: SHOOT calls `
    → REVERSING (0.4 s) → RUNNING`. Use `DcMotorEx.getCurrent(CurrentUnit.AMPS)`.
 2. **Rumble when ready.** In TeleOp, rumble the gamepad once when the flywheel *becomes* at speed (an
    edge, not every loop). Hint: remember last loop's value.
-3. **Auto: a third cycle.** Add `PICKUP_3_*` to `FieldConstants`, change the Cycles menu to 0..3, and handle
-   `pickup == 3` in `FieldConstants.pickupApproach()/pickupEnd()`.
+3. **Auto: a third flower.** Add `FLOWER_3_*` to `FieldConstants`, allow `FLOWERS` up to 3 in `ScoringAuto`,
+   and handle `which == 3` in `FieldConstants.flowerApproach()/flowerEnd()`.
 4. **Draw it first.** Before coding any new sequence, draw the boxes and arrows on paper and write the
    exit condition plus the timeout on every arrow. If you can't draw it, you can't code it.

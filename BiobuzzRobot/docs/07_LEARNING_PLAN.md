@@ -17,7 +17,7 @@ with something you change on the robot yourself.
 | 1 | Java basics for FTC: classes, `static`, enums, `switch`, the OpMode lifecycle | `RobotOpMode`, `Intake`, `Gate` | Push code over Wi-Fi (docs/01). Change `Intake.COLLECT_POWER` and test. Add a telemetry line |
 | 2 | Hardware + bulk reads, gamepad edges | `HardwareCheck`, `GamepadEx`, `Hubs` | Run Hardware Check. Write a small OpMode that toggles the gate with A (use `pressed()`) |
 | 3 | **PID / PIDF** | `PIDFController`, `Flywheel`, docs/02 | Tune the flywheel with the tuner and Panels graphs. Explain each of P, I, D and F to a teammate in one sentence |
-| 4 | **State machines** | `Shooter`, `MainAuto`, docs/04 | Exercise 1 or 2 in docs/04 (jam detector / rumble when ready) |
+| 4 | **State machines** | `Shooter`, `ScoringAuto`, docs/04 | Exercise 1 or 2 in docs/04 (jam detector / rumble when ready) |
 | 5 | Odometry + **path following** | `DriveBase`, `FieldConstants`, `AutoBase`, docs/05 | AutoTune. Measure 3 field positions with Pose Recorder. Change the auto: add a "wait for partner" step |
 | 6 | **Lookup tables** + putting it together | `LookupTable`, `Targeting`, docs/03 | Fill the shot LUT with the LUT Finder. Run the full auto 10 times |
 
@@ -43,6 +43,6 @@ with something you change on the robot yourself.
 1. **PID/PIDF**: `control/PIDFController.java` и docs/02. Тюнинг маховика: `TUNE: Flywheel PIDF`; поворота: `TUNE: Heading PID`.
 2. **Lookup table**: `control/LookupTable.java`, docs/03. Значения ищем в `TUNE: Shot LUT Finder`.
 3. **Заливка кода по Wi-Fi**: docs/01 (`adb connect 192.168.43.1:5555` или Sloth `deploySloth` примерно за 2 с).
-4. **State machine**: `subsystems/Shooter.java` и `opmodes/auto/MainAuto.java`, docs/04.
+4. **State machine**: `subsystems/Shooter.java` и `opmodes/auto/ScoringAuto.java`, docs/04.
 5. Смотри видео Coach Pratt и пиши код сам. ИИ используй для объяснений и ревью, а не вместо понимания.
 6. Порядок тюнинга: docs/06. Батарея выше 12.8 В, значения из Panels сразу переносить в Java.

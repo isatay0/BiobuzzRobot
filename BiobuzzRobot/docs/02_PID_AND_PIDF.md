@@ -72,8 +72,8 @@ mecanum robot turn at all; without it the robot stops 2–3° short).
 Setup: charged battery (> 12.8 V), robot still, Panels open → Graph → tick *Flywheel target*,
 *Flywheel actual*, *Flywheel power*. Controls are at the top of `FlywheelTuner.java`.
 
-1. **Directions first.** `TEST: Hardware Check`: L1 and R1 each spin one motor. Both must spin the
-   shooting way, and both velocities must be positive.
+1. **Direction first.** `TEST: Hardware Check`: L1 spins the flywheel motor. It must spin the
+   shooting way, and its velocity must be positive.
 2. **Measure the top speed.** Press X (full power, no PID). Write down the suggested **KV** and
    **FULL_POWER_TPS_PER_VOLT**. Press X again to stop.
 3. **Clean start:** select KP, KI, KD (D-pad left/right) and press Y on each, so all three are 0. Turn BOOST off (BACK).

@@ -13,7 +13,8 @@ import org.firstinspires.ftc.teamcode.util.Graphs;
 
 /**
  * ============================================================================================
- *  FLYWHEEL - two motors on one shaft, held at an exact speed with our own PIDF.
+ *  FLYWHEEL - held at an exact speed with our own PIDF. ONE motor for now (the second broke);
+ *  set RobotConfig.USE_SHOOTER_RIGHT = true when it is replaced.
  * ============================================================================================
  *
  * Why speed control matters: the ball leaves at (roughly) the wheel's surface speed. A flywheel
@@ -94,7 +95,7 @@ public class Flywheel implements Subsystem {
     public Flywheel(HardwareMap hw, Battery battery) {
         this.battery = battery;
         left = setUp(hw, RobotConfig.SHOOTER_LEFT, RobotConfig.SHOOTER_LEFT_DIR);
-        right = setUp(hw, RobotConfig.SHOOTER_RIGHT, RobotConfig.SHOOTER_RIGHT_DIR);
+        right = RobotConfig.USE_SHOOTER_RIGHT ? setUp(hw, RobotConfig.SHOOTER_RIGHT, RobotConfig.SHOOTER_RIGHT_DIR) : null;
     }
 
     private static DcMotorEx setUp(HardwareMap hw, String name, DcMotor.Direction dir) {
@@ -192,7 +193,7 @@ public class Flywheel implements Subsystem {
         encoderWarning = null;
         if (left == null || right == null) {
             velocity = left != null ? leftVel : rightVel;
-            encoderWarning = "only ONE flywheel motor configured";
+            if (RobotConfig.USE_SHOOTER_RIGHT) encoderWarning = "only ONE flywheel motor found in the configuration";
             return;
         }
         double hi = Math.max(leftVel, rightVel), lo = Math.min(leftVel, rightVel);
@@ -257,12 +258,12 @@ public class Flywheel implements Subsystem {
     @Override
     public void addTelemetry(Telemetry t) {
         if (!available()) {
-            t.addLine("Flywheel: NOT CONFIGURED (" + RobotConfig.SHOOTER_LEFT + " / " + RobotConfig.SHOOTER_RIGHT + ")");
+            t.addLine("Flywheel: NOT CONFIGURED (" + RobotConfig.SHOOTER_LEFT + ")");
             return;
         }
         t.addData("Flywheel", "%.0f / %.0f t/s (%.0f rpm)  pwr %.2f%s%s", velocity, target, rpm(), power,
                 boosting ? " BOOST" : "", atSpeed() ? "  AT SPEED" : "");
-        t.addData("Flywheel L / R", "%.0f / %.0f t/s", leftVel, rightVel);
+        if (left != null && right != null) t.addData("Flywheel L / R", "%.0f / %.0f t/s", leftVel, rightVel);
         if (fightFault) t.addData("!! Flywheel", "STOPPED: the two motors fight each other. Flip ONE direction in config/RobotConfig.java");
         if (encoderWarning != null) t.addData("!! Flywheel", encoderWarning);
     }

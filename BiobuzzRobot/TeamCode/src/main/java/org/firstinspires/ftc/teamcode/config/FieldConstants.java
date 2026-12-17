@@ -52,7 +52,8 @@ public class FieldConstants {
     public static double SWITCH_TO_CELL_2_Y = 82;  // aiming cell 1 -> switch to cell 2 above this y
     public static double SWITCH_TO_CELL_1_Y = 62;  // aiming cell 2 -> switch to cell 1 below this y
 
-    // ---- Starting positions (robot CENTER), RED. ----
+    // ---- Auto starting positions (robot CENTER), RED. ----
+    // START 1 = the SCORING autos ("AUTO RED/BLUE: score"). START 2 = the PARK-only autos.
     public static double START_1_X = 55.912, START_1_Y = 8.287, START_1_H = 90;      // audience wall
     public static double START_2_X = 32.361, START_2_Y = 133.281, START_2_H = -90;   // rear wall
 
@@ -60,19 +61,25 @@ public class FieldConstants {
     public static double SHOOT_1_X = 36, SHOOT_1_Y = 30;      // audience half -> shoots cell 1
     public static double SHOOT_2_X = 46.1, SHOOT_2_Y = 116.5; // rear half     -> shoots cell 2
 
-    // ---- Pickup sweeps, RED: drive to APPROACH, then intake slowly to END. ----
-    // Pickup 1: the GARDEN (4 pollen along the audience wall, starting at our corner).
-    public static double PICKUP_1_APPROACH_X = 16.5, PICKUP_1_APPROACH_Y = 11.7;
-    public static double PICKUP_1_END_X = 8.4, PICKUP_1_END_Y = 9.1;
-    // Pickup 2: TODO measure (second group of pollen near our wall).
-    public static double PICKUP_2_APPROACH_X = 19.5, PICKUP_2_APPROACH_Y = 47.5;
-    public static double PICKUP_2_END_X = 11.9, PICKUP_2_END_Y = 47.4;
+    // ---- FLOWERS (pickups), RED: the scoring auto drives to APPROACH, then intakes slowly to END.
+    // Flower 1 = the first one the auto collects, flower 2 = the second. TODO measure both with
+    // "TUNE: Pose Recorder" (these are another team's numbers). ----
+    public static double FLOWER_1_APPROACH_X = 16.5, FLOWER_1_APPROACH_Y = 11.7;
+    public static double FLOWER_1_END_X = 8.4, FLOWER_1_END_Y = 9.1;
+    public static double FLOWER_2_APPROACH_X = 19.5, FLOWER_2_APPROACH_Y = 47.5;
+    public static double FLOWER_2_END_X = 11.9, FLOWER_2_END_Y = 47.4;
 
     // ---- Park in our LOADING ZONE (AUTO PARK = 5 pts, LEAVE = 3 pts). RED. ----
     public static double PARK_X = 12.7, PARK_Y = 96.2, PARK_H = 90;
 
-    // ---- TeleOp "re-localize" spot: put the robot CENTER on this tile corner, facing PARK_H. ----
+    // ---- TeleOp start spot (no Auto before it): robot CENTER on this tile corner, facing 90 deg. ----
     public static double RESET_X = 24, RESET_Y = 24, RESET_H = 90;
+
+    // ---- TeleOp TRIANGLE (hold) = "the robot is pushed into OUR FIELD CORNER". RED corner is
+    // (0, 0): back against the audience wall, side against our alliance wall, facing +y (90 deg).
+    // Robot CENTER = half the robot's width / length from the walls. TODO set these to your robot's
+    // real size (inches) or check with "TUNE: Pose Recorder". Blue = the mirrored corner. ----
+    public static double CORNER_X = 9, CORNER_Y = 9, CORNER_H = 90;
 
     // ===================================================================== helpers ==========
 
@@ -90,19 +97,28 @@ public class FieldConstants {
         return robot.distance(shootSpot(a, 1)) <= robot.distance(shootSpot(a, 2)) ? 1 : 2;
     }
 
-    public static Pose pickupApproach(Alliance a, int which) {
-        return which == 2 ? a.point(PICKUP_2_APPROACH_X, PICKUP_2_APPROACH_Y)
-                          : a.point(PICKUP_1_APPROACH_X, PICKUP_1_APPROACH_Y);
+    public static Pose flowerApproach(Alliance a, int which) {
+        return which == 2 ? a.point(FLOWER_2_APPROACH_X, FLOWER_2_APPROACH_Y)
+                          : a.point(FLOWER_1_APPROACH_X, FLOWER_1_APPROACH_Y);
     }
 
-    public static Pose pickupEnd(Alliance a, int which) {
-        return which == 2 ? a.point(PICKUP_2_END_X, PICKUP_2_END_Y)
-                          : a.point(PICKUP_1_END_X, PICKUP_1_END_Y);
+    public static Pose flowerEnd(Alliance a, int which) {
+        return which == 2 ? a.point(FLOWER_2_END_X, FLOWER_2_END_Y)
+                          : a.point(FLOWER_1_END_X, FLOWER_1_END_Y);
     }
+
+    /** Where the SCORING auto starts. */
+    public static Pose scoreStart(Alliance a) { return start(a, 1); }
+
+    /** Where the PARK-only auto starts. */
+    public static Pose parkStart(Alliance a) { return start(a, 2); }
 
     public static Pose park(Alliance a) { return a.pose(PARK_X, PARK_Y, PARK_H); }
 
     public static Pose resetPose(Alliance a) { return a.pose(RESET_X, RESET_Y, RESET_H); }
+
+    /** Robot pushed into our field corner (TeleOp TRIANGLE). */
+    public static Pose cornerPose(Alliance a) { return a.pose(CORNER_X, CORNER_Y, CORNER_H); }
 
     public static Pose cell(Alliance a, int which) {
         return which == 2 ? a.point(CELL_2_X, CELL_2_Y) : a.point(CELL_1_X, CELL_1_Y);

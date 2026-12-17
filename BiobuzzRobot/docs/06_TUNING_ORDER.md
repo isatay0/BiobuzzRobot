@@ -12,13 +12,13 @@ values live, but **Panels changes are not saved**. Copy good values into the Jav
 | 3 | Odometry pods | AutoTune → **2. Pinpoint Tuner** | `localizerConfig` | Offsets and directions pasted |
 | 4 | Odometry check | AutoTune → **4. Tests** (Localization / Odometry), `TUNE: Pose Recorder` | — | Drive a lap, come back to the start: error < 1 in, < 1° |
 | 5 | Path following | AutoTune → **3. Foresight Tuner** (4+ tiles of space!) | `foresightConfig` (replace `null`) | 4. Tests → Hold / Line / Curve look good |
-| 6 | Gate positions | `TUNE: Servo Positions` | `Gate.OPEN / CLOSED` | Opens fully, closes without buzzing |
+| 6 | Gate + flower opener positions | `TUNE: Servo Positions` | `Gate.OPEN / CLOSED`, `FlowerOpener.OPEN / CLOSED` | Opens fully, closes without buzzing |
 | 7 | Flywheel | `TUNE: Flywheel PIDF` (docs/02 §5) | `Flywheel.KV/KS/KP/...` | Rise < 1 s, overshoot < 50, recovery < 0.3 s |
 | 8 | Turning / aim | `TUNE: Heading PID` (docs/02 §6) | `HeadingController.*` | 90° in < 0.8 s, no overshoot, faces the cell from anywhere |
 | 9 | Field positions | `TUNE: Pose Recorder` | `FieldConstants.*` | Cells, starts, shoot spots, pickups and park measured |
 | 10 | Shot table | `TUNE: Shot LUT Finder` (docs/03) | `Targeting.LUT_DIST / LUT_VEL` | 3 volleys in a row score at every distance |
 | 11 | Feed timing | TeleOp + Panels → `Shooter` | `Shooter.*` | 4 balls in < 2 s, all scoring |
-| 12 | Auto | `AUTO`, mechanisms OFF, then ON (docs/05 §6) | `MainAuto.*`, `FieldConstants.*` | 10/10 runs, both alliances, no path timeouts |
+| 12 | Auto | `AUTO RED/BLUE: score` and `park only` (docs/05 §6) | `ScoringAuto.*`, `ParkAuto.*`, `FieldConstants.*` | 10/10 runs, both alliances, no path timeouts |
 | 13 | Drivers | TeleOp | `MainTeleOp.*` (expo, turn speed, slow) | Drivers are happy |
 
 ## Feed timing (step 11), in Panels → Configurables → Shooter

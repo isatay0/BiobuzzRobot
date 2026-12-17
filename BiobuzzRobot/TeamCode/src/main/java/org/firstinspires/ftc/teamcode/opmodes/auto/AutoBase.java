@@ -22,7 +22,7 @@ import java.util.Locale;
  *
  * An Autonomous is a STATE MACHINE: an enum of steps + a switch in loop(). Each step starts
  * something (a path, a shot) and then, every loop, asks "is it finished?" before moving on.
- * See MainAuto for the full example and docs/05_AUTONOMOUS.md for how to write a new one.
+ * See ScoringAuto for the full example and docs/05_AUTONOMOUS.md for how to write a new one.
  *
  * Safety features built in here:
  *   - every path has a TIMEOUT: if the robot gets stuck (hit by a partner, on a ball) the Auto

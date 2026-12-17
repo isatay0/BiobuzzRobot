@@ -16,8 +16,9 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
  *   Name           Type                         Where (from our old code)
  *   lfd/lba/rbd/Rfd  goBILDA 5203 motor         drive (see pedro/Constants)
  *   pinpoint       goBILDA Pinpoint Odometry    I2C port (see pedro/Constants)
- *   shooterLeft    goBILDA 6000 rpm motor       flywheel motor 1, encoder cable plugged in
- *   shooterRight   goBILDA 6000 rpm motor       flywheel motor 2, encoder cable plugged in
+ *   shooterLeft    goBILDA 6000 rpm motor       THE flywheel motor, encoder cable plugged in
+ *   (shooterRight) goBILDA 6000 rpm motor       second flywheel motor: BROKEN, not used for now
+ *   flower         Servo                        flower opener (L1 in TeleOp toggles open/closed)
  *   intake         motor                        Expansion Hub motor port 3
  *   gate           Servo (goBILDA 2000-0025-0003) Expansion Hub servo port 1
  *
@@ -27,15 +28,16 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 public final class RobotConfig {
     private RobotConfig() {}
 
-    // ---- Flywheel (2 motors on one shaft) ----
+    // ---- Flywheel: ONE motor for now (the second one broke) ----
+    // Positive power must = shooting direction AND positive velocity.
+    // Check with "TEST: Hardware Check" (L1 spins it): wrong way -> flip SHOOTER_LEFT_DIR.
     public static final String SHOOTER_LEFT = "shooterLeft";
-    public static final String SHOOTER_RIGHT = "shooterRight";
-    // Positive power must = shooting direction AND positive velocity, for EACH motor.
-    // The two motors face each other, so they need OPPOSITE directions. When both were the same
-    // (both REVERSE, then both FORWARD) one motor fought the other: weak shot (~30 cm) no matter
-    // the target speed. Check with "TEST: Hardware Check": L1 alone and R1 alone must EACH spin
-    // the wheel the shooting way. Wrong way for both -> swap these two values.
     public static final DcMotorSimple.Direction SHOOTER_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
+    // Second motor. USE_SHOOTER_RIGHT = false: it is ignored even if it is still in the Driver Hub
+    // configuration. When it is replaced: set true (it faces the first motor, so it needs the
+    // OPPOSITE direction, otherwise the two motors fight and the shot is weak).
+    public static final boolean USE_SHOOTER_RIGHT = false;
+    public static final String SHOOTER_RIGHT = "shooterRight";
     public static final DcMotorSimple.Direction SHOOTER_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
 
     // ---- Intake ----
@@ -44,6 +46,9 @@ public final class RobotConfig {
     // Optional second intake motor. If it is not in the configuration it is simply skipped.
     public static final String INTAKE_2 = "intake2";
     public static final DcMotorSimple.Direction INTAKE_2_DIR = DcMotorSimple.Direction.FORWARD;
+
+    // ---- Flower opener servo (positions OPEN / CLOSED in subsystems/FlowerOpener.java) ----
+    public static final String FLOWER = "flower";
 
     // ---- Gate servo ----
     public static final String GATE = "gate";

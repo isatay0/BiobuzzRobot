@@ -7,10 +7,12 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.teamcode.config.RobotConfig;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.FlowerOpener;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
 import org.firstinspires.ftc.teamcode.util.Battery;
 import org.firstinspires.ftc.teamcode.util.Hubs;
@@ -28,9 +30,10 @@ import org.firstinspires.ftc.teamcode.util.Hubs;
  *   X / Square      back-left   wheel alone         -> must roll FORWARD
  *   Y / Triangle    back-right  wheel alone         -> must roll FORWARD
  *   D-pad UP        all 4 wheels forward 30%        -> robot drives straight forward
- *   L1 / R1         shooterLeft / shooterRight alone (30%) -> each spins the SHOOTING way,
- *                   and its velocity must go POSITIVE
- *   R2 (analog)     both flywheel motors            -> note the top velocity at full R2
+ *   L1              flywheel motor (shooterLeft) 30% -> spins the SHOOTING way, velocity POSITIVE
+ *   R1              second flywheel motor, only if RobotConfig.USE_SHOOTER_RIGHT = true
+ *   R2 (analog)     flywheel                        -> note the top velocity at full R2
+ *   BACK / Share    flower opener OPEN <-> CLOSED
  *   L2 (analog)     intake in        D-pad DOWN  intake out
  *   D-pad LEFT / RIGHT  gate CLOSED / OPEN
  *
@@ -50,6 +53,8 @@ public class HardwareCheck extends OpMode {
     private ServoImplEx gate;
     private PinpointLocalizer odo;
     private boolean gateOpen = false;
+    private Servo flower;
+    private boolean flowerOpen = false, flowerMoved = false, backWasDown = false;
 
     @Override
     public void init() {
@@ -60,7 +65,8 @@ public class HardwareCheck extends OpMode {
         bl = motor(Constants.drivetrainConfig.backLeftName.get(), Constants.drivetrainConfig.backLeftDirection.get());
         br = motor(Constants.drivetrainConfig.backRightName.get(), Constants.drivetrainConfig.backRightDirection.get());
         shooterL = motor(RobotConfig.SHOOTER_LEFT, RobotConfig.SHOOTER_LEFT_DIR);
-        shooterR = motor(RobotConfig.SHOOTER_RIGHT, RobotConfig.SHOOTER_RIGHT_DIR);
+        shooterR = RobotConfig.USE_SHOOTER_RIGHT ? motor(RobotConfig.SHOOTER_RIGHT, RobotConfig.SHOOTER_RIGHT_DIR) : null;
+        flower = hardwareMap.tryGet(Servo.class, RobotConfig.FLOWER);
         intake = motor(RobotConfig.INTAKE, RobotConfig.INTAKE_DIR);
         gate = hardwareMap.tryGet(ServoImplEx.class, RobotConfig.GATE);
         try {
@@ -69,7 +75,7 @@ public class HardwareCheck extends OpMode {
             odo = null;
         }
         telemetry.addLine("Put the robot ON BLOCKS (wheels off the ground) before pressing START.");
-        telemetry.addLine(found("Drive", fl, fr, bl, br) + "   " + found("Flywheel", shooterL, shooterR)
+        telemetry.addLine(found("Drive", fl, fr, bl, br) + "   " + found("Flywheel", shooterL)
                 + "   " + found("Intake", intake) + "   Gate " + (gate != null ? "OK" : "MISSING")
                 + "   Pinpoint " + (odo != null ? "OK" : "MISSING"));
     }
@@ -110,16 +116,21 @@ public class HardwareCheck extends OpMode {
         if (gamepad1.dpad_left) gateOpen = false;
         if (gamepad1.dpad_right) gateOpen = true;
         if (gate != null) gate.setPosition(gateOpen ? Gate.OPEN : Gate.CLOSED);
+        if (gamepad1.back && !backWasDown) { flowerOpen = !flowerOpen; flowerMoved = true; }
+        backWasDown = gamepad1.back;
+        if (flower != null && flowerMoved) flower.setPosition(flowerOpen ? FlowerOpener.OPEN : FlowerOpener.CLOSED);
 
         telemetry.addLine("Each wheel alone must roll FORWARD. A=FL  B=FR  X=BL  Y=BR  D-pad UP=all");
         show("Front left", fl);
         show("Front right", fr);
         show("Back left", bl);
         show("Back right", br);
-        show("Shooter LEFT (L1)", shooterL);
-        show("Shooter RIGHT (R1)", shooterR);
+        show("Flywheel (L1)", shooterL);
+        if (RobotConfig.USE_SHOOTER_RIGHT) show("Flywheel 2 (R1)", shooterR);
         show("Intake (L2 / D-pad down)", intake);
         telemetry.addData("Gate (D-pad L/R)", gate == null ? "MISSING" : gateOpen ? "OPEN " + Gate.OPEN : "CLOSED " + Gate.CLOSED);
+        telemetry.addData("Flower opener (BACK)", flower == null ? "MISSING" : !flowerMoved ? "not moved yet"
+                : flowerOpen ? "OPEN " + FlowerOpener.OPEN : "CLOSED " + FlowerOpener.CLOSED);
         if (odo != null) {
             Pose p = odo.pose();
             telemetry.addData("Odometry", "x %.1f  y %.1f  heading %.1f deg", p.x(), p.y(), Math.toDegrees(p.heading()));
