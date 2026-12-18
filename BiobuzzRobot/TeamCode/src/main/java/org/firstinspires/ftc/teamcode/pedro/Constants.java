@@ -75,19 +75,19 @@ public class Constants {
     });
 
     // ------------------------------------------------------------------------------------------
-    // ODOMETRY (goBILDA Pinpoint). Measured with "2. Pinpoint Tuner" on 2026-12-17.
+    // ODOMETRY (goBILDA Pinpoint). Measured with "2. Pinpoint Tuner" on 2026-12-18.
     //   xPodOffset = how far LEFT of the robot center the FORWARD pod is (inches, right = negative)
     //   yPodOffset = how far FORWARD of the robot center the STRAFE pod is (inches, back = negative)
     // FORWARD pod -> Pinpoint X port, STRAFE pod -> Y port. Re-run the tuner if the pods or cables move.
     // ------------------------------------------------------------------------------------------
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        c.xPodOffset.set(2.5724341925673597);   // Pinpoint Tuner 2026-12-17 (after swapping X/Y cables)
-        c.yPodOffset.set(-3.936946298193744);   // Pinpoint Tuner 2026-12-17 (after swapping X/Y cables)
+        c.xPodOffset.set(3.6137591384527257);   // Pinpoint Tuner 2026-12-18 (both pods counting cleanly)
+        c.yPodOffset.set(-0.09953018248550535); // Pinpoint Tuner 2026-12-18 (both pods counting cleanly)
         c.offsetUnits.set(DistanceUnit.INCH);
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // Pinpoint Tuner 2026-12-17
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-17
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);       // Pinpoint Tuner 2026-12-17
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD); // Pinpoint Tuner 2026-12-18
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-18
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);        // Pinpoint Tuner 2026-12-18
     });
 
     // ------------------------------------------------------------------------------------------
