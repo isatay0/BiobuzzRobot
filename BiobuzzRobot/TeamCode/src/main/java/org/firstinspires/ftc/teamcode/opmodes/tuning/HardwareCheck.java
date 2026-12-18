@@ -4,6 +4,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -38,6 +39,9 @@ import org.firstinspires.ftc.teamcode.util.Hubs;
  *   D-pad LEFT / RIGHT  gate CLOSED / OPEN
  *
  *   Odometry: push the robot by hand. Forward -> x goes UP. Left -> y goes UP.
+ *             "RAW pod ticks" = the Pinpoint's own encoder counts, BEFORE any of our settings
+ *             (only the direction sign is ours). Spin each pod wheel by hand: its number must
+ *             change by thousands. If one never changes, that pod / cable / port is the problem.
  *             Turn left (counter-clockwise) -> heading goes UP. If not: Pinpoint Tuner.
  *
  * A wrong drive direction -> fix it in pedro/Constants.java (drivetrainConfig).
@@ -52,6 +56,7 @@ public class HardwareCheck extends OpMode {
     private DcMotorEx fl, fr, bl, br, shooterL, shooterR, intake;
     private ServoImplEx gate;
     private PinpointLocalizer odo;
+    private GoBildaPinpointDriver pinpointRaw;   // same device: raw encoder counts + status
     private boolean gateOpen = false;
     private Servo flower;
     private boolean flowerOpen = false, flowerMoved = false, backWasDown = false;
@@ -71,6 +76,7 @@ public class HardwareCheck extends OpMode {
         gate = hardwareMap.tryGet(ServoImplEx.class, RobotConfig.GATE);
         try {
             odo = Constants.createLocalizer(hardwareMap);
+            pinpointRaw = hardwareMap.tryGet(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
         } catch (RuntimeException e) {
             odo = null;
         }
@@ -135,6 +141,11 @@ public class HardwareCheck extends OpMode {
             Pose p = odo.pose();
             telemetry.addData("Odometry", "x %.1f  y %.1f  heading %.1f deg", p.x(), p.y(), Math.toDegrees(p.heading()));
             telemetry.addLine("Push forward: x UP.  Push left: y UP.  Turn left: heading UP.");
+            if (pinpointRaw != null) {
+                telemetry.addData("RAW pod ticks", "X port %d   Y port %d   (status %s)",
+                        pinpointRaw.getEncoderX(), pinpointRaw.getEncoderY(), pinpointRaw.getDeviceStatus());
+                telemetry.addLine("Spin each pod wheel by hand: its RAW number must change by thousands.");
+            }
         } else {
             telemetry.addData("Odometry", "Pinpoint \"%s\" NOT FOUND", Constants.localizerConfig.name.get());
         }
